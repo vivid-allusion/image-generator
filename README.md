@@ -2,7 +2,21 @@
 
 ## Purpose
 
-Image Generator (the **Generator**) processes markdown prompt files into generated images. It does not talk to any AI provider directly — all provider logic lives in **Engine** plugins ("The Generator orchestrates. The Engine executes. The profile configures."). Supported platforms: `replicate`, `fal`, `openrouter`, `google`.
+Image Generator (the **Generator**) processes markdown prompt files into generated images. It does not talk to any AI provider directly — all provider logic lives in **Engine** plugins ("The Generator orchestrates. The Engine executes. The profile configures."). It is run by the Helmer Transceiver (`~/MISC/helmer-transceiver`), which Helmer bundles. Supported platforms (with their API key variables):
+
+| Platform | Key variable |
+|---|---|
+| `replicate` | `REPLICATE_API_TOKEN` |
+| `fal` | `FAL_KEY` |
+| `openrouter` | `OPENROUTER_API_KEY` |
+| `google` | `GOOGLE_API_KEY` |
+| `beeble` | `BEEBLE_API_KEY` |
+| `evolink` | `EVOLINK_API_KEY` |
+| `spicyapi` | `SPICY_API_KEY` |
+| `openai` | `OPENAI_API_KEY` |
+| `bytedance` | `ARK_API_KEY` |
+| `higgsfield` | `HIGGSFIELD_API_KEY` |
+| `oxen` | `OXEN_API_KEY` |
 
 ## Architecture
 
@@ -15,7 +29,7 @@ Image Generator (the **Generator**) processes markdown prompt files into generat
 ### Run modes
 
 1. **Standalone** (no path flags): profile from `USER-FILES/03.PROFILES/`, inputs from `USER-FILES/04.INPUT/`, outputs to `USER-FILES/05.OUTPUT/YYMMDD_HHMMSS_IMG/`.
-2. **Studiolot** (`--profile --input_dir --output_dir`): explicit paths; Engine discovered by walking up from `output_dir` to `00_APPLICATIONS/ENGINES/`.
+2. **Path mode** (`--profile --input_dir --output_dir`): explicit paths; Engine discovered by walking up from `output_dir` to `.00_TOOLS/GENERATORS/ENGINES/`.
 
 ## Directory Structure
 
@@ -48,7 +62,7 @@ python3 run.py --debug            # DEBUG-level logging
 python3 run.py --force-png        # merge force_png=true into request params
 python3 run.py --no-save-payloads # skip embedding payload metadata in images
 python3 run.py --install-default-engine=replicate   # first-run auto-install
-python3 run.py --profile P.yaml --input_dir DIR --output_dir DIR  # studiolot mode
+python3 run.py --profile P.yaml --input_dir DIR --output_dir DIR  # path mode
 python3 run.py --platform fal     # override the profile's platform
 ```
 
@@ -79,17 +93,28 @@ delay_between_requests: 0
 
 Each `.md` file in the input folder is one generation job:
 
-```markdown
+````markdown
+---
+(optional front matter)
+---
+```prompt
 A cinematic portrait in soft lighting
-
-![reference](https://example.com/portrait.jpg)
-![reference](https://example.com/side-view.jpg)
 ```
 
-- Line 1: the prompt — a single text line, or a fenced block opened with ```` ```prompt ```` (a bare ```` ``` ```` works too); the block's contents may be empty
+```aspect_ratio
+16:9
+```
+
+![reference](https://example.com/portrait.jpg)
+https://example.com/side-view.jpg
+````
+
+- Optional `---` front matter on line 1 is skipped whole
+- The prompt is the first text line, or a fenced block opened with ```` ```prompt ```` (a bare ```` ``` ```` works too); the block's contents may be empty when the profile's `prompt_prefix`/`prompt_suffix` carry the run
 - A leading line that is only a markdown image (e.g. a previous generation kept as a bookmark) is ignored — the prompt is the first non-image text line, or the fenced block
-- Following lines: markdown image URLs or raw `https://` URLs (text-to-image works with no URLs)
-- A file with no prompt text at all (an empty fence, or image embeds only) is accepted only when the profile carries a `prompt_prefix`/`prompt_suffix` — those then form the request; otherwise the file is rejected, never sent as an empty prompt
+- Reference images: `![](https://…)` markdown images or raw `https://` links (text-to-image works with no URLs)
+- Per-file setting blocks — ```` ```aspect_ratio ````, ```` ```resolution ````, ```` ```size ````, … — set that parameter for this file. A setting block is accepted only when the profile's endpoint TOML (in the Engine) declares that setting (and, for a select, the value is one of its options); otherwise the file is rejected before any call
+- A file with no prompt text at all is accepted only when the profile carries a `prompt_prefix`/`prompt_suffix` — those then form the request; otherwise it is rejected, never sent as an empty prompt
 - Files are processed in natural-numeric order (`1.md`, `2.md`, `10.md`)
 - Output folders mirror the input folder structure
 
@@ -117,7 +142,7 @@ and the gotchas. A worked example lives at
 
 ## Authentication
 
-Four-tier resolution per platform (`REPLICATE_API_TOKEN`, `FAL_KEY`, `OPENROUTER_API_KEY`, `GOOGLE_API_KEY`):
+Four-tier resolution per platform (key variables in the table above):
 
 1. Environment variable
 2. `pass show studiolot/<key>` (GPG store, optional)

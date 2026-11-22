@@ -1,8 +1,8 @@
 # Contributing
 
 Thanks for considering a contribution. The projects under the `vivid-allusion`
-org — **AI Studio Lot (`studiolot`)**, **Image Generator**, **Video Generator**,
-and the **`engine-*`** wrappers — are free, open source, and built in the open.
+org — **Image Generator**, **Video Generator**, and the **`engine-*`**
+wrappers (run by the Helmer Transceiver, which Helmer bundles) — are free, open source, and built in the open.
 Issues, pull requests, and documentation improvements are all welcome.
 
 The highest-impact contribution right now is **model endpoints**: adding a new
@@ -11,21 +11,12 @@ or niche model is often a single TOML file.
 ## Before you start
 
 Read [`ARCHITECTURE.md`](ARCHITECTURE.md) so you know where your change belongs.
-The short version: the TUI decides *what* to run, Generators do the generation,
+The short version: Helmer decides *what* to run, Generators do the generation,
 and Engines talk to providers.
 
 ## Setup
 
-Each repo is a normal Python project. For **studiolot** (AI Studio Lot):
-
-```bash
-git clone https://github.com/vivid-allusion/studiolot
-cd studiolot
-pip install -e .        # Python 3.11+
-studiolot               # launches the TUI (first run onboards you)
-```
-
-For the Generators and Engines, clone the repo you're changing and install its
+Each repo is a normal Python project. Clone the repo you're changing and install its
 requirements (each repo's `README.md` has the specifics). The `run.py`
 bootstrap in each Generator creates and repairs its own virtual environment, so
 `python run.py` works from a clean checkout.
@@ -34,23 +25,8 @@ bootstrap in each Generator creates and repairs its own virtual environment, so
 
 Run the suite for the repo you touch before opening a PR.
 
-**studiolot (Python):**
-
-```bash
-pip install -r requirements-dev.txt
-python -m pytest tests/ -v
-```
-
-**Generators (Python):**
-
 ```bash
 python -m pytest tests/ -v
-```
-
-**studiolot (JavaScript installers):**
-
-```bash
-node --test deploy/tests/test_*.mjs
 ```
 
 Tests are designed to be fast and hermetic — they use temporary directories and
@@ -59,8 +35,7 @@ full environment, mark it `integration` so it can be skipped.
 
 ## Conventions
 
-- **Python:** PEP 8. `ruff` for linting, `mypy` for types (studiolot); `black` +
-  `ruff` (Generators). Type hints on function signatures, `pathlib.Path` for file
+- **Python:** PEP 8. `black` + `ruff` (Generators). Type hints on function signatures, `pathlib.Path` for file
   work.
 - **Keep files focused.** Split before a file sprawls; small, cohesive modules
   beat clever ones.
@@ -122,7 +97,7 @@ Open a GitHub issue with:
 4. **Environment** — OS, Python version, terminal emulator.
 
 For generation bugs, include the Markdown file content, the error shown, and the model
-and endpoint used. For TUI bugs, a terminal recording helps a lot.
+and endpoint used. For app bugs, a screen recording helps a lot.
 
 ## License
 

@@ -76,8 +76,8 @@ The Image Generator (Generator) delegates all API/provider logic to Engine plugi
 "The Generator orchestrates. The Engine executes. The profile configures."
 
 ### Engine Loading
-- `src/engine_loader.py` — vendored byte-identical snapshot of studiolot's
-  `pipeline/engine_loader.py` (**canonical home** — change there first, then
+- `src/engine_loader.py` — vendored loader half of the canonical Engine loader
+  `~/MISC/helmer-transceiver/hhc/engines.py` (change there first, then
   re-vendor; verify with a three-way diff against VG)
 - Uses `EngineLoadContext` dataclass (single param: `load_engine(ctx)`)
 - Searches `search_paths` for `engine-<platform>/` directories
@@ -86,7 +86,23 @@ The Image Generator (Generator) delegates all API/provider logic to Engine plugi
 - After engine load, `copy_standby_profiles()` seeds `USER-FILES/02.STANDBY/` from the engine package
 
 ### Supported Platforms
-`replicate`, `fal`, `openrouter`, `google`, `beeble`, `evolink`, `spicyapi` — new engines added by installing the corresponding package.
+Every platform in `SUPPORTED_PLATFORMS` (`src/auth/__init__.py`), with its key variable:
+
+| Platform | Key variable |
+|---|---|
+| `replicate` | `REPLICATE_API_TOKEN` |
+| `fal` | `FAL_KEY` |
+| `openrouter` | `OPENROUTER_API_KEY` |
+| `google` | `GOOGLE_API_KEY` |
+| `beeble` | `BEEBLE_API_KEY` |
+| `evolink` | `EVOLINK_API_KEY` |
+| `spicyapi` | `SPICY_API_KEY` |
+| `openai` | `OPENAI_API_KEY` |
+| `bytedance` | `ARK_API_KEY` |
+| `higgsfield` | `HIGGSFIELD_API_KEY` |
+| `oxen` | `OXEN_API_KEY` |
+
+New engines are added by installing the corresponding package.
 
 ### Processing Flow
 
@@ -103,7 +119,7 @@ main() → _run_standalone()
   → _execute_pipeline()          # resolve inheritance → build_inputs → engine.run() → report
 ```
 
-Studiolot mode:
+Path mode (`--profile --input_dir --output_dir`):
 ```
 main() → _run_studiolot()
   → load_profile_studiolot()
@@ -117,7 +133,7 @@ main() → _run_studiolot()
 
 ### CLI Modes
 1. **Standalone mode** (no `--profile`/`--input_dir`/`--output_dir`): reads profile from `USER-FILES/03.PROFILES/` (fallback `02.STANDBY/`), inputs from `USER-FILES/04.INPUT/`, outputs to `USER-FILES/05.OUTPUT/`
-2. **Studiolot mode** (with `--profile --input_dir --output_dir`): explicit paths for all three, discovers Engine via `00_APPLICATIONS/ENGINES/` walking up from output_dir
+2. **Path mode** (with `--profile --input_dir --output_dir`): explicit paths for all three, discovers Engine by walking up from output_dir to `.00_TOOLS/GENERATORS/ENGINES/` (`find_project_engines_dir` in `src/engine_helpers.py`). The Helmer Transceiver (`~/MISC/helmer-transceiver`, bundled by Helmer) runs the Generator this way
 
 ---
 
@@ -128,13 +144,13 @@ main() → _run_studiolot()
 | `run.py` | Bootstrap: venv management, dependency install, launches `src/main_simple.py` with TTY passthrough |
 | `src/main_simple.py` | Entry point, CLI routing, both run modes, engine pre-check, interactive wizard fallback |
 | `src/cli.py` | argparse definition (declarative `_ARGUMENTS` list) |
-| `src/engine_loader.py` | Vendored snapshot of studiolot's `pipeline/engine_loader.py` (canonical) — `load_engine(ctx)` + `EngineLoadContext` + `copy_standby_profiles()` |
+| `src/engine_loader.py` | Vendored loader half of the Transceiver's `hhc/engines.py` (canonical) — `load_engine(ctx)` + `EngineLoadContext` + `copy_standby_profiles()` |
 | `src/engine_helpers.py` | Engine discovery, installation, input construction (`build_inputs()` passes `relative_dir` metadata, `_relative_dir()`), loading, `print_engine_not_found()` (lists all platforms) |
 | `src/engine_contract.py` | `EngineInputFile` protocol — shared contract for Engine.InputFile (requires `path`, `prompt`, `reference_urls`, `metadata`) |
 | `src/processing/markdown_parser.py` | `parse_markdown()` (prompt as a single text line or a fenced prompt block; empty prompts allowed), `extract_prompt_text()`, `extract_all_image_urls()`, `read_markdown_files(allow_empty_prompt=…)` — prompted + URL parsing + directory batch reader |
 | `src/processing/first_run.py` | `handle_first_run()` — engine check, wizard launch, STANDBY seeding; extracted from `_run_standalone()` |
 | `src/processing/inherit.py` | Payload inheritance: `resolve_inherited_prompts()` + `fetch_image()` — reads the first reference image's recipe back as the prompt of record; best-effort, warns and falls back |
-| `src/processing/profiles.py` | Profile loading (standalone + studiolot) via `_parse_profile_yaml()`, empty-STANDBY guidance, `inherit_prompt_enabled()` guard |
+| `src/processing/profiles.py` | Profile loading (standalone + path mode) via `_parse_profile_yaml()`, empty-STANDBY guidance, `inherit_prompt_enabled()` guard |
 | `src/processing/payload.py` | Generation payload: `compose_payload()` (recipe JSON schema v1, optional error field; merges an inherited prompt from `ctx.inherited`) + `error_info()` + `fit_payload()` + `compose_run_payloads()` (once-per-run composition) + `embed_payloads()` + `inject_payload()`/`read_payload()`/`parse_payload_bytes()` |
 | `src/processing/placeholders.py` | Generator-side error placeholders: `write_placeholders()` + `derive_size()` + `render_placeholder()` (Pillow) |
 | `src/processing/payload_containers.py` | Pure byte transforms: XMP packet serializer, PNG iTXt / JPEG APP1 / WebP `XMP ` chunk envelopes + readers, `detect_format()` |
@@ -158,7 +174,7 @@ main() → _run_studiolot()
 - Profile format may include an optional top-level `reference_images` list (URLs); they are appended after each Markdown file’s own `reference_urls`.
 - Profile format may include an optional top-level `inherit_prompt` boolean (default `false`): with it on, a run's *first* `reference_urls` image is fetched and its embedded recipe (if any) becomes the new file's prompt of record — text, prefix and suffix — while this run's endpoint/parameters/timestamps stay truthful, the run's own wording is kept under `instruction`, and the source is recorded under `inherited_from`. A reference without a recipe warns and falls back to the run's own prompt; the fallen-back output is renamed with a `_PROMPT_INHERITANCE_FAILED` suffix (before the extension). CLI override: `--inherit-prompt` / `--no-inherit-prompt`.
 - Standby profiles are engine-owned: `02.STANDBY/` is seeded by `copy_standby_profiles()` after engine install. Starts empty (`.gitkeep` only). Content is gitignored — only `.gitkeep` is tracked.
-- API keys: env vars per platform (`REPLICATE_API_TOKEN`, `FAL_KEY`, `OPENROUTER_API_KEY`, `GOOGLE_API_KEY`, `BEEBLE_API_KEY`, `EVOLINK_API_KEY`)
+- API keys: env vars per platform (`REPLICATE_API_TOKEN`, `FAL_KEY`, `OPENROUTER_API_KEY`, `GOOGLE_API_KEY`, `BEEBLE_API_KEY`, `EVOLINK_API_KEY`, `SPICY_API_KEY`, `OPENAI_API_KEY`, `ARK_API_KEY`, `HIGGSFIELD_API_KEY`, `OXEN_API_KEY`)
 - .env file: loaded from project root on startup
 - Interactive wizard: `get_api_key_interactive()` available when `sys.stdin.isatty()` — platform selection + API key save to .env
 
@@ -166,10 +182,10 @@ main() → _run_studiolot()
 
 ## Twin files — agreed vs accepted divergence (W5 M5, 2026-09-30)
 
-W5 phase_5 settled the studiolot/IG/VG twin set. Each row names the file, the
+W5 phase_5 settled the IG/VG twin set. Each row names the file, the
 verdict, and — for a divergence — the one-line reason. **accepted divergence**
 is deliberate: do not "fix" such a file back to the other Generator's copy. The
-canonical Engine loader is `~/MISC/studiolot/hc/engines.py`.
+canonical Engine loader is `~/MISC/helmer-transceiver/hhc/engines.py`.
 
 | File | Verdict | Reason |
 |---|---|---|

@@ -1,20 +1,19 @@
 # Architecture — how the projects fit together
 
-AI Studio Lot is a free, open-source suite for AI media generation. It runs on
-your own machine, works in plain text, and is driven from a terminal TUI. This
-page describes the pieces and how they talk to each other, so you know where a
-change belongs.
+Helmer is a desktop app for making films with AI. This page describes where the
+Image Generator sits in Helmer and the Helmer Transceiver, and how the pieces
+talk to each other, so you know where a change belongs.
 
 ## The three nodes
 
 ```
 Local machine ──▶ B2 bucket ──▶ AI APIs
 (project files,   (media as       (Replicate, Fal,
- markdown, TUI)    public URLs)    Google, OpenRouter, Evolink…)
+ markdown, Helmer) public URLs)    Google, OpenRouter, Evolink…)
 ```
 
 1. **Local machine** — your projects live as ordinary folders. Markdown files
-   describe what to generate; the TUI is the interface.
+   describe what to generate; Helmer is the interface.
 2. **B2 object storage** — the bridge. Remote models can only read media they
    can fetch by public URL, so media is uploaded to a bucket before a prompt
    references it.
@@ -23,9 +22,13 @@ Local machine ──▶ B2 bucket ──▶ AI APIs
 
 ## The pieces
 
-- **AI Studio Lot TUI (`studiolot`)** — the dashboard. It manages projects,
-  applications, presets, the generation queue, and sync. It decides *what* to
-  run and composes the configuration for each run.
+- **Helmer** — the desktop app. It manages projects, presets and the
+  generation queue, decides *what* to run, and composes the configuration for
+  each run. It bundles the Transceiver.
+- **Helmer Transceiver (`~/MISC/helmer-transceiver`)** — runs the Generators
+  for Helmer, passing `--profile --input_dir --output_dir` (path mode). Its
+  `hhc/engines.py` is the canonical Engine loader; this repo's
+  `src/engine_loader.py` is the vendored loader half.
 - **Generators (`image-generator`, `video-generator`)** — the generation scripts.
   Image Generator makes images; Video Generator makes video. A Generator parses
   the inputs, loads an Engine, runs the generation, and writes the results and
@@ -44,22 +47,36 @@ Local machine ──▶ B2 bucket ──▶ AI APIs
 
 ### Markdown files
 
-A job is a Markdown file. One format everywhere:
+A job is a Markdown file (parsed by `src/processing/markdown_parser.py`
+and `src/processing/settings_blocks.py`):
 
+````
+---
+optional front matter on line 1
+---
+```prompt
+the prompt
 ```
-Line 1:  the prompt
-Line 2+: ![](url-to-an-image-or-video)
-[optional] duration: 5
-[optional] ![slot](url)     # alt text names a payload slot
+
+```aspect_ratio
+16:9
 ```
 
-The media type follows the URL — an `.mp4`/`.mov` URL makes the Markdown file video.
-That is why a video model can be used from the same input format with no
-special casing.
+![](url-to-a-reference-image)
+https://example.com/another-reference.jpg
+````
 
-The prompt may also be a fenced block (opened with ```prompt, or a bare
-fence); the block may be empty when the profile's prefix/suffix carries the
-run (an edit or upscale profile, typically).
+- Optional `---` front matter on line 1 is skipped whole.
+- The prompt is the first text line, or a ```` ```prompt ```` fence (a bare
+  fence works too). It may be empty when the profile's prefix/suffix carries
+  the run (an edit or upscale profile, typically).
+- A leading line that is only an image (a bookmark of a previous generation) is
+  ignored.
+- References are `![](https://…)` images or raw `https://` links.
+- Per-file setting blocks (```` ```aspect_ratio ````, ```` ```resolution ````,
+  ```` ```size ````, …) are accepted only when the profile's endpoint TOML in
+  the Engine declares that setting; otherwise the file is rejected before any
+  call.
 
 ### The sidecar
 
@@ -76,8 +93,8 @@ re-enter any input list, so the pipeline is iterative rather than linear.
 ## Profiles and endpoints
 
 A **profile** is the configuration for one run: platform, endpoint, parameters,
-prompt prefix/suffix, and paths. When you generate from the TUI, the profile is
-*composed* for you from the application instance plus the selected prompt
+prompt prefix/suffix, and paths. When you generate from Helmer, the profile is
+*composed* for you by Helmer from the application instance plus the selected prompt
 preset. Run a Generator standalone and it reads a profile from its own
 `USER-FILES/03.PROFILES/` folder instead.
 
@@ -93,7 +110,8 @@ one of the highest-impact contributions you can make.
 
 | Change | Repo / area |
 |---|---|
-| TUI behaviour, project model, sync, queue | `studiolot` (`console/`, `pipeline/`) |
+| App behaviour, project model, sync, queue | Helmer |
+| Running Generators, the Engine loader | `helmer-transceiver` |
 | A new model endpoint or provider parameter | the relevant `engine-*` repo (TOML catalog) |
 | Provider SDK logic, auth, request shaping | the relevant `engine-*` repo (Engine code) |
 | Generation behaviour for images | `image-generator` |
