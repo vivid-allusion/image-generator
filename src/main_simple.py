@@ -360,7 +360,7 @@ def _run_standalone(args) -> int:
     search_paths = [Path(__file__).resolve().parent.parent / "ENGINES"]
     platform = DEFAULT_PLATFORM
 
-    auto_install = args.install_default_engine or os.environ.get("HELMER_AUTO_INSTALL_ENGINE")
+    auto_install = args.install_default_engine or os.environ.get("STUDIOLOT_AUTO_INSTALL_ENGINE")
 
     result = handle_first_run(platform, search_paths, args.dry_run, auto_install)
     if result is None:
