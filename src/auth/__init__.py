@@ -34,10 +34,71 @@ _PLATFORM_KEY_MAP: dict[str, str] = {
 
 PASS_STORE_PREFIX: str = "helmer/"
 
-SUPPORTED_PLATFORMS: list[str] = list(_PLATFORM_KEY_MAP.keys())
+# Vendored copy of CORE_ENGINE_PLATFORMS from the Helmer Transceiver
+# (hhc/engine_registry.py, the canonical fleet list). Change it there first, then
+# re-vendor; keep it identical, the way src/engine_loader.py is.
+CORE_ENGINE_PLATFORMS: list[str] = [
+    "replicate",
+    "fal",
+    "openrouter",
+    "google",
+    "beeble",
+    "evolink",
+    "spicyapi",
+    "bytedance",
+    "openai",
+    "higgsfield",
+    "oxen",
+    "reapi",
+    "yir",
+]
+
+
+def _discovered_keys() -> dict[str, str]:
+    """Map platform -> API_KEY_ENV_VAR for engines found in the searched engine folders.
+
+    Reads each engine-<p>/engine_<p>/metadata.py as a file, never imports the
+    engine package; broken ones are skipped. First folder wins on a duplicate.
+    """
+    from ..engine_helpers import find_generator_engines_dir, find_project_engines_dir
+
+    roots = [find_generator_engines_dir(), find_project_engines_dir(Path.cwd())]
+    found: dict[str, str] = {}
+    for root in roots:
+        if root is None or not root.is_dir():
+            continue
+        for engine_dir in sorted(root.glob("engine-*")):
+            platform = engine_dir.name[len("engine-") :]
+            metadata = engine_dir / f"engine_{platform}" / "metadata.py"
+            if not platform or platform in found or not metadata.is_file():
+                continue
+            try:
+                spec = importlib.util.spec_from_file_location(
+                    f"engine_{platform}_metadata", metadata
+                )
+                mod = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(mod)
+                key = str(getattr(mod, "API_KEY_ENV_VAR", "") or "").strip()
+            except Exception:
+                continue
+            if key:
+                found[platform] = key
+    return found
+
+
+def supported_platforms() -> list[str]:
+    """The fleet list plus every engine found in the searched engine folders."""
+    extra = [p for p in _discovered_keys() if p not in CORE_ENGINE_PLATFORMS]
+    return CORE_ENGINE_PLATFORMS + extra
+
+
+SUPPORTED_PLATFORMS: list[str] = supported_platforms()
 
 
 def _key_name(platform: str) -> str:
+    found = _discovered_keys().get(platform)
+    if found:
+        return found
     return _PLATFORM_KEY_MAP.get(platform, f"{platform.upper()}_API_KEY")
 
 
@@ -90,17 +151,18 @@ def get_api_key(platform: str = DEFAULT_PLATFORM) -> str:
 def _prompt_platform() -> str:
     """Prompt user to select a platform from the supported list."""
     print("\nAvailable platforms:")
-    for i, p in enumerate(SUPPORTED_PLATFORMS, 1):
+    platforms = supported_platforms()
+    for i, p in enumerate(platforms, 1):
         print(f"  {i}. {p}")
     while True:
         try:
-            choice = input(f"Choose platform [1-{len(SUPPORTED_PLATFORMS)}]: ").strip()
+            choice = input(f"Choose platform [1-{len(platforms)}]: ").strip()
             idx = int(choice) - 1
-            if 0 <= idx < len(SUPPORTED_PLATFORMS):
-                return SUPPORTED_PLATFORMS[idx]
+            if 0 <= idx < len(platforms):
+                return platforms[idx]
         except (ValueError, IndexError):
             pass
-        print(f"Invalid choice. Enter 1-{len(SUPPORTED_PLATFORMS)}.")
+        print(f"Invalid choice. Enter 1-{len(platforms)}.")
 
 
 def _prompt_and_save_key(platform: str) -> str:

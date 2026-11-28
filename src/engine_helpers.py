@@ -36,12 +36,12 @@ def find_generator_engines_dir() -> Path:
 
 
 def print_engine_not_found(platform: str) -> None:
-    from .auth import SUPPORTED_PLATFORMS, _key_name
+    from .auth import _key_name, supported_platforms
 
     lines = [f"\nError: No Engine found for platform '{platform}'.\n\n"]
 
     lines.append("Supported platforms:\n\n")
-    for p in SUPPORTED_PLATFORMS:
+    for p in supported_platforms():
         p_key = _key_name(p)
         marker = "  ← default" if p == platform else ""
         lines.append(f"  [{p}]{marker}\n")

@@ -101,6 +101,8 @@ Every platform in `SUPPORTED_PLATFORMS` (`src/auth/__init__.py`), with its key v
 | `bytedance` | `ARK_API_KEY` |
 | `higgsfield` | `HIGGSFIELD_API_KEY` |
 | `oxen` | `OXEN_API_KEY` |
+| `reapi` | `REAPI_API_KEY` |
+| `yir` | `YIR_API_KEY` |
 
 New engines are added by installing the corresponding package.
 

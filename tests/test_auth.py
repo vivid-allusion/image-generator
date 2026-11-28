@@ -31,3 +31,40 @@ class TestGetApiKey:
         with patch.dict(os.environ, {key_name: "val"}):
             key = get_api_key("custom")
             assert key == "val"
+
+
+class TestProviderList:
+    def _engine(self, root, platform, body):
+        pkg = root / f"engine-{platform}" / f"engine_{platform}"
+        pkg.mkdir(parents=True)
+        (pkg / "metadata.py").write_text(body)
+
+    def test_fleet_list_has_reapi_and_yir(self):
+        from src.auth import CORE_ENGINE_PLATFORMS, _key_name, supported_platforms
+
+        assert {"reapi", "yir"} <= set(CORE_ENGINE_PLATFORMS)
+        assert set(CORE_ENGINE_PLATFORMS) <= set(supported_platforms())
+        assert _key_name("yir") == "YIR_API_KEY"
+        assert _key_name("fal") == "FAL_KEY"
+
+    def test_engine_metadata_names_its_key(self, tmp_path, monkeypatch):
+        from src.auth import _key_name, supported_platforms
+
+        self._engine(tmp_path / "ENGINES", "zeta", 'API_KEY_ENV_VAR = "ZETA_TOKEN"\n')
+        monkeypatch.chdir(tmp_path)
+        monkeypatch.setattr(
+            "src.engine_helpers.find_generator_engines_dir", lambda: tmp_path / "ENGINES"
+        )
+        assert "zeta" in supported_platforms()
+        assert _key_name("zeta") == "ZETA_TOKEN"
+
+    def test_broken_metadata_is_skipped(self, tmp_path, monkeypatch):
+        from src.auth import _key_name, supported_platforms
+
+        self._engine(tmp_path / "ENGINES", "bad", "raise RuntimeError('boom')\n")
+        monkeypatch.chdir(tmp_path)
+        monkeypatch.setattr(
+            "src.engine_helpers.find_generator_engines_dir", lambda: tmp_path / "ENGINES"
+        )
+        assert "bad" not in supported_platforms()
+        assert _key_name("bad") == "BAD_API_KEY"

@@ -17,6 +17,8 @@ Image Generator (the **Generator**) processes markdown prompt files into generat
 | `bytedance` | `ARK_API_KEY` |
 | `higgsfield` | `HIGGSFIELD_API_KEY` |
 | `oxen` | `OXEN_API_KEY` |
+| `reapi` | `REAPI_API_KEY` |
+| `yir` | `YIR_API_KEY` |
 
 ## Architecture
 
