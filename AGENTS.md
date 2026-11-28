@@ -81,7 +81,7 @@ The Image Generator (Generator) delegates all API/provider logic to Engine plugi
   re-vendor; verify with a three-way diff against VG)
 - Uses `EngineLoadContext` dataclass (single param: `load_engine(ctx)`)
 - Searches `search_paths` for `engine-<platform>/` directories
-- Local clones take precedence over pip-installed packages (VEHICLE_CONTRACT §2b)
+- Local clones take precedence over pip-installed packages (ENGINE_CONTRACT §2b)
 - Corrupted local engine falls back to pip-installed package (Stub 5 fix)
 - After engine load, `copy_standby_profiles()` seeds `USER-FILES/02.STANDBY/` from the engine package
 
@@ -121,13 +121,13 @@ main() → _run_standalone()
 
 Path mode (`--profile --input_dir --output_dir`):
 ```
-main() → _run_studiolot()
-  → load_profile_studiolot()
+main() → _run_project()
+  → load_profile_project()
   → _apply_cli_overrides()
   → read_markdown_files()
   → _handle_preflight_checks()
   → get_api_key(platform)
-  → _resolve_engine_for_studiolot()
+  → _resolve_engine_for_project()
   → _execute_pipeline()          # resolve inheritance → build_inputs → engine.run() → report
 ```
 

@@ -23,5 +23,5 @@ def test_falls_back_to_generator_engines(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setattr(
         main_simple, "_load_engine_with_ctx", lambda _p, paths, *_a: seen.append(paths)
     )
-    main_simple._resolve_engine_for_studiolot(tmp_path, "fal", {}, None)
+    main_simple._resolve_engine_for_project(tmp_path, "fal", {}, None)
     assert seen == [[find_generator_engines_dir()]]

@@ -145,7 +145,7 @@ and the gotchas. A worked example lives at
 Four-tier resolution per platform (key variables in the table above):
 
 1. Environment variable
-2. `pass show studiolot/<key>` (GPG store, optional)
+2. `pass show helmer/<key>` (GPG store, optional)
 3. `.env` file in the project root
 4. Interactive wizard (TTY only) — prompts for platform, installs the missing Engine automatically, saves the key to `.env`
 

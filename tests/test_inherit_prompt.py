@@ -324,7 +324,7 @@ def test_pipeline_stamps_the_inherited_prompt_but_sends_the_run_prompt(monkeypat
         input_root=input_dir,
         save_payloads=True,
         logs=True,
-        run_mode="studiolot",
+        run_mode="project",
     )
 
     captured: dict = {}
@@ -387,7 +387,7 @@ def test_failed_inheritance_marks_the_output_and_restamps(monkeypatch, tmp_path)
         input_root=in_dir,
         save_payloads=True,
         logs=False,
-        run_mode="studiolot",
+        run_mode="project",
     )
 
     assert main_simple._execute_pipeline(ctx) == 0

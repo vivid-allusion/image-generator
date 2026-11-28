@@ -190,7 +190,7 @@ def _run_pipeline(
         input_root=Path("in"),
         save_payloads=save_payloads,
         logs=logs,
-        run_mode="studiolot",
+        run_mode="project",
         cli_args={"dry_run": False},
     )
     exit_code = _execute_pipeline(ctx)
@@ -222,7 +222,7 @@ class TestPerFileLogs:
         ]
         assert order == sorted(order)
         assert "generator: image-generator v" in text
-        assert "run_mode: studiolot" in text
+        assert "run_mode: project" in text
         assert "platform: replicate" in text
         assert "engine: Stub" in text
         assert "profile: /profiles/test.yaml" in text
@@ -363,8 +363,8 @@ class TestLogsFlag:
         [
             (True, "standalone", True),
             (False, "standalone", False),
-            (True, "studiolot", False),
-            (False, "studiolot", False),
+            (True, "project", False),
+            (False, "project", False),
         ],
     )
     def test_logs_enabled_is_standalone_only(
@@ -390,7 +390,7 @@ def test_make_pipeline_context_resolves_logs(tmp_path: Path):
         )
 
     assert _ctx("standalone").logs is True
-    assert _ctx("studiolot").logs is False
+    assert _ctx("project").logs is False
 
 
 class TestRunErrorLog:
@@ -408,7 +408,7 @@ class TestRunErrorLog:
         text = run_logs[0].read_text()
         assert "=== Image Generator run failure log ===" in text
         assert "tool: image-generator v" in text
-        assert "run_mode: studiolot" in text
+        assert "run_mode: project" in text
         assert "profile: /profiles/test.yaml" in text
         assert "input_root: in" in text
         assert "counts: ok=1 failed=1" in text
@@ -439,7 +439,7 @@ class TestRunErrorLog:
             input_root=Path("in"),
             save_payloads=False,
             logs=False,
-            run_mode="studiolot",
+            run_mode="project",
             cli_args={},
         )
 
@@ -466,7 +466,7 @@ class TestRunErrorLog:
             input_root=Path("in"),
             save_payloads=False,
             logs=False,
-            run_mode="studiolot",
+            run_mode="project",
             cli_args={},
         )
 

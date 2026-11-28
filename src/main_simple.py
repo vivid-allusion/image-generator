@@ -1,6 +1,6 @@
 """Vivid Allusion Image Generator — migrated to Engine interface.
 
-Both studiolot and standalone modes share the same Engine-based execution.
+Both project and standalone modes share the same Engine-based execution.
 The Generator reads markdowns, loads an Engine, and calls engine.run().
 """
 
@@ -36,7 +36,7 @@ from .processing.placeholders import write_placeholders
 from .processing.profiles import (
     inherit_prompt_enabled,
     load_profile_standalone,
-    load_profile_studiolot,
+    load_profile_project,
     profile_has_prompt_text,
 )
 from .processing.results import success_paths
@@ -260,7 +260,7 @@ def _load_engine_with_ctx(
     return load_engine(make_engine_ctx(platform, search_paths, profile, output_dir, api_key))
 
 
-def _studiolot_search_paths(output_dir: Path) -> list[Path]:
+def _project_search_paths(output_dir: Path) -> list[Path]:
     project_engines = find_project_engines_dir(output_dir)
     if project_engines:
         return [project_engines]
@@ -271,13 +271,13 @@ def _studiolot_search_paths(output_dir: Path) -> list[Path]:
     return [find_generator_engines_dir()]
 
 
-def _resolve_engine_for_studiolot(
+def _resolve_engine_for_project(
     output_dir: Path,
     platform: str,
     profile: dict[str, Any],
     api_key: str | None,
 ) -> Any:
-    search_paths = _studiolot_search_paths(output_dir)
+    search_paths = _project_search_paths(output_dir)
     return _load_engine_with_ctx(platform, search_paths, profile, output_dir, api_key)
 
 
@@ -286,8 +286,8 @@ def _resolve_engine_for_studiolot(
 
 def main() -> int:
     args = parse_args()
-    is_studiolot = bool(args.profile or args.input_dir or args.output_dir)
-    run_mode = "studiolot" if is_studiolot else "standalone"
+    is_project = bool(args.profile or args.input_dir or args.output_dir)
+    run_mode = "project" if is_project else "standalone"
     if _logs_enabled(args, run_mode):
         start_output_capture()
     setup_logging(debug=args.debug, verbose=args.verbose)
@@ -297,8 +297,8 @@ def main() -> int:
     logger.debug("=" * 60)
 
     try:
-        if is_studiolot:
-            return _run_studiolot(args)
+        if is_project:
+            return _run_project(args)
         else:
             return _run_standalone(args)
     except KeyboardInterrupt:
@@ -320,17 +320,17 @@ def main() -> int:
 # ── run modes ──────────────────────────────────────────────────────────────────
 
 
-def _run_studiolot(args) -> int:
+def _run_project(args) -> int:
     if not args.output_dir:
-        raise ConfigurationError("--output_dir is required in studiolot mode")
+        raise ConfigurationError("--output_dir is required in project mode")
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
 
     profile_path = Path(args.profile) if args.profile else None
     if not profile_path:
-        raise ConfigurationError("--profile is required in studiolot mode")
+        raise ConfigurationError("--profile is required in project mode")
 
-    profile = _prepare_profile(load_profile_studiolot(profile_path), args)
+    profile = _prepare_profile(load_profile_project(profile_path), args)
     platform = profile["platform"]
 
     input_dir = Path(args.input_dir) if args.input_dir else Path(".")
@@ -339,7 +339,7 @@ def _run_studiolot(args) -> int:
         input_dir,
         allow_empty_prompt=profile_has_prompt_text(profile),
         profile=profile,
-        search_paths=_studiolot_search_paths(output_dir),
+        search_paths=_project_search_paths(output_dir),
     )
     if not md_files:
         raise FileNotFoundError(f"No .md files found in {input_dir}")
@@ -348,10 +348,10 @@ def _run_studiolot(args) -> int:
     api_key = get_api_key(platform)
     return _execute_by_settings(
         md_files,
-        lambda p: _resolve_engine_for_studiolot(output_dir, platform, p, api_key),
+        lambda p: _resolve_engine_for_project(output_dir, platform, p, api_key),
         profile,
         lambda files, engine, p: _make_pipeline_context(
-            files, engine, platform, p, output_dir, input_dir, args, run_mode="studiolot"
+            files, engine, platform, p, output_dir, input_dir, args, run_mode="project"
         ),
     )
 
@@ -360,7 +360,7 @@ def _run_standalone(args) -> int:
     search_paths = [Path(__file__).resolve().parent.parent / "ENGINES"]
     platform = DEFAULT_PLATFORM
 
-    auto_install = args.install_default_engine or os.environ.get("STUDIOLOT_AUTO_INSTALL_ENGINE")
+    auto_install = args.install_default_engine or os.environ.get("HELMER_AUTO_INSTALL_ENGINE")
 
     result = handle_first_run(platform, search_paths, args.dry_run, auto_install)
     if result is None:

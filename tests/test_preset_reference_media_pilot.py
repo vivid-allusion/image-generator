@@ -4,7 +4,7 @@ Companion to ``test_preset_reference_media.py`` (the plan's M3 allows "or a
 companion test module"): it drives the real pipeline with a stub engine injected
 into ``sys.modules`` so no provider, key, or network is needed.
 
-Manual throwaway pilot (studiolot mode, ``--platform stub``; no provider key):
+Manual throwaway pilot (project mode, ``--platform stub``; no provider key):
 
     ./venv/bin/python -m src.main_simple \
         --input_dir <throwaway>/in \
@@ -95,7 +95,7 @@ def test_cross_repo_pilot_stub_engine_boundary(stub_engine, monkeypatch, tmp_pat
         input_root=input_dir,
         save_payloads=False,
         logs=True,
-        run_mode="studiolot",
+        run_mode="project",
     )
 
     captured: dict = {}

@@ -101,7 +101,7 @@ def test_execute_pipeline_passes_profile_to_build_inputs(monkeypatch, tmp_path):
         output_dir=tmp_path,
         input_root=tmp_path,
         save_payloads=False,
-        run_mode="studiolot",
+        run_mode="project",
     )
 
     seen: dict = {}
