@@ -29,6 +29,7 @@ from .exceptions import (
 )
 from .processing.context import PipelineContext
 from .processing.first_run import handle_first_run
+from .processing.generated_mark import mark_generated
 from .processing.inherit import mark_failed_inheritance, resolve_inherited_prompts
 from .processing.markdown_parser import read_markdown_files
 from .processing.payload import compose_run_payloads, embed_payloads, stamp_saved_file
@@ -39,7 +40,7 @@ from .processing.profiles import (
     load_profile_project,
     profile_has_prompt_text,
 )
-from .processing.results import success_paths
+from .processing.results import is_success, success_paths
 from .utils.logging import (
     setup_logging,
     start_output_capture,
@@ -129,6 +130,10 @@ def _execute_pipeline(ctx: PipelineContext) -> int:
     except Exception:
         write_run_error_log(ctx, [], traceback_text=traceback.format_exc())
         raise
+    # For engines that send no save event; already marked files are left alone.
+    for result in results:
+        if is_success(result):
+            mark_generated(result.source_path)
     mark_failed_inheritance(results, ctx.inherit_failed, stamped)
     if any(getattr(r, "status", "") == "error" for r in results):
         write_run_error_log(ctx, results)
@@ -240,6 +245,8 @@ def _run_with_progress(
             bar.update(task, description=description)
             if getattr(msg, "saved_path", None) is not None:
                 stamp_saved_file(ctx, inputs, msg, stamped)
+                if 1 <= current <= len(inputs):
+                    mark_generated(inputs[current - 1].path)
 
         original = engine._on_progress
         engine._on_progress = on_progress
