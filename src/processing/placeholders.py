@@ -1,8 +1,9 @@
 """Generator-side error placeholder images for failed generations.
 
-Failed results get a red card with the error text written to the exact
-path the engine reserved (expected_path), else at a name taken from the
-prompt file, with an ``_ERROR.log`` beside it. Every failed prompt gets one.
+Failed results get a red card with the error text, named ``_FAILED`` after
+the take the engine reserved (expected_path), else after the prompt file,
+with an ``_ERROR.log`` beside it. Every failed prompt gets one. The take's
+own name stays free.
 """
 
 import textwrap
@@ -17,7 +18,13 @@ from ..datatypes import MarkdownFile
 from ..utils.path_resolver import relative_posix
 from .context import PipelineContext
 from .markdown_parser import index_md_files
-from .payload import compose_payload, error_info, fit_payload, inject_payload
+from .payload import (
+    compose_payload,
+    error_info,
+    failed_card_path,
+    fit_payload,
+    inject_payload,
+)
 from .results import success_paths
 
 _ASPECT_1K = {
@@ -76,13 +83,13 @@ def write_crash_placeholders(ctx: PipelineContext, exc: Exception) -> list[Path]
 
 
 def _fallback_path(ctx: PipelineContext, source: Path) -> Path:
-    """Where an output named after the prompt file would go, never an existing file."""
+    """A take named after the prompt file, whose failure card does not exist yet."""
     ext = str(ctx.profile.get("parameters", {}).get("output_format") or "png").lstrip(".")
     rel = relative_posix(source.parent, ctx.input_root) or ""
     folder = ctx.output_dir / rel
     path = folder / f"{source.stem}.{ext}"
     n = 1
-    while path.exists():
+    while failed_card_path(path).exists():
         path = folder / f"{source.stem}-{n}.{ext}"
         n += 1
     return path
@@ -95,31 +102,32 @@ def _write_error_placeholder(
     payloads: dict[str, str] | None,
     size: tuple[int, int],
 ) -> Path | None:
-    """Render one error card and its log; the reserved path, else a prompt-named one."""
-    expected = getattr(result, "expected_path", None) or _fallback_path(ctx, result.source_path)
+    """Render one error card and its log; named after the reserved take, else the prompt."""
+    take = getattr(result, "expected_path", None) or _fallback_path(ctx, result.source_path)
+    card = failed_card_path(take)
     md_file = by_source.get(str(result.source_path))
     try:
-        expected.parent.mkdir(parents=True, exist_ok=True)
-        render_placeholder(expected, result.error_msg, size)
-        log = expected.with_name(expected.stem + "_ERROR.log")
+        card.parent.mkdir(parents=True, exist_ok=True)
+        render_placeholder(card, result.error_msg, size)
+        log = take.with_name(take.stem + "_ERROR.log")
         if not log.exists():
             log.write_text(
                 f"prompt file: {result.source_path.name}\nerror: {result.error_msg}\n",
                 encoding="utf-8",
             )
         if ctx.save_payloads and md_file is not None:
-            text = payloads.get(str(expected)) if payloads is not None else None
+            text = payloads.get(str(card)) if payloads is not None else None
             if text is None:
                 payload = compose_payload(
                     ctx,
                     md_file,
-                    expected,
+                    card,
                     error=error_info(result.error_msg),
                 )
                 text = fit_payload(payload)
-            inject_payload(expected, text=text)
-        logger.info(f"Placeholder written: {expected}")
-        return expected
+            inject_payload(card, text=text)
+        logger.info(f"Placeholder written: {card}")
+        return card
     except Exception as exc:
         logger.error(f"Failed to write placeholder for {result.source_path.name}: {exc}")
         return None

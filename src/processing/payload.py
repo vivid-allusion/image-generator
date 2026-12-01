@@ -113,11 +113,17 @@ def fit_payload(payload: dict[str, Any], limit: int = MAX_JPEG_PAYLOAD) -> str:
     return text
 
 
+def failed_card_path(take: Path) -> Path:
+    """Where a failed take's error card goes: beside it, never at its own name."""
+    return take.with_name(f"{take.stem}_FAILED{take.suffix}")
+
+
 def compose_run_payloads(ctx: PipelineContext, results: list[Any]) -> dict[str, str]:
     """Compose each payload once per run; keys are str(output path).
 
-    Error results use their reserved destination (expected_path) and carry
-    the structured error, so placeholder and log stay in sync.
+    Error results use the card name beside their reserved destination
+    (expected_path) and carry the structured error, so placeholder and log
+    stay in sync.
     """
     by_source = index_md_files(ctx.md_files)
     payloads: dict[str, str] = {}
@@ -126,6 +132,8 @@ def compose_run_payloads(ctx: PipelineContext, results: list[Any]) -> dict[str, 
         md_file = by_source.get(str(result.source_path))
         if not out or md_file is None:
             continue
+        if result.status == "error":
+            out = failed_card_path(out)
         error = (
             error_info(getattr(result, "error_msg", "") or "") if result.status == "error" else None
         )

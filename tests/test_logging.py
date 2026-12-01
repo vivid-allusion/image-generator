@@ -212,7 +212,7 @@ class TestPerFileLogs:
     ):
         logs = _run_pipeline(monkeypatch, tmp_path)
 
-        assert set(logs) == {"0-a.log", "1-b.log"}
+        assert set(logs) == {"0-a.log", "1-b_FAILED.log"}
         text = logs["0-a.log"]
         order = [
             text.index("=== Image Generator run log ==="),
@@ -243,11 +243,11 @@ class TestPerFileLogs:
     ):
         logs = _run_pipeline(monkeypatch, tmp_path)
 
-        payload = json.loads(_payload_section(logs["1-b.log"]))
+        payload = json.loads(_payload_section(logs["1-b_FAILED.log"]))
         assert payload["input_file"] == "b.md"
         assert payload["error"]["code"] == "E005"
         assert payload["error"]["id"] == "abc12345xyz"
-        assert "E005" in logs["1-b.log"].split("=== Run summary ===")[1]
+        assert "E005" in logs["1-b_FAILED.log"].split("=== Run summary ===")[1]
 
     def test_summary_lists_every_input(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
         logs = _run_pipeline(monkeypatch, tmp_path)
@@ -336,12 +336,14 @@ def test_default_run_writes_no_log(monkeypatch: pytest.MonkeyPatch, tmp_path: Pa
     # The run had a failed item, so the always-on run-level ERROR log exists.
     assert len(list(tmp_path.glob("??????_??????_ERROR.log"))) == 1
     assert (tmp_path / "0-a.png").exists()
+    assert (tmp_path / "1-b_FAILED.png").exists()
+    assert not (tmp_path / "1-b.png").exists()
 
 
 def test_logs_flag_writes_log(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
     logs = _run_pipeline(monkeypatch, tmp_path, logs=True)
 
-    assert set(logs) == {"0-a.log", "1-b.log"}
+    assert set(logs) == {"0-a.log", "1-b_FAILED.log"}
 
 
 class TestLogsFlag:
