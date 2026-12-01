@@ -172,6 +172,20 @@ class TestWritePlaceholders:
             assert img.getpixel((5, 5)) == (200, 0, 0)
         assert read_payload(card) is None
 
+    def test_two_shared_reasons_share_one_card_listed_once(self, tmp_path):
+        stems = ("a", "b", "c", "d")
+        ctx = _ctx(_profile(), [_md(f"in/{s}.md") for s in stems])
+        ctx.output_dir = tmp_path
+        msgs = {"a": "blank setting", "b": "blank setting", "c": "flagged", "d": "flagged"}
+        results = [
+            _error(tmp_path / f"{s}-0.png", msg=msgs[s], source_path=f"in/{s}.md") for s in stems
+        ]
+
+        written = write_placeholders(ctx, results)
+
+        assert len(written) == 1
+        assert list(tmp_path.iterdir()) == written
+
     def test_unshared_error_keeps_own_card_beside_run_card(self, tmp_path):
         ok_path = tmp_path / "a-0.png"
         Image.new("RGB", (10, 10), (0, 160, 0)).save(ok_path)
