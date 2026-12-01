@@ -345,7 +345,10 @@ def read_markdown_files(
     Setting blocks are checked against the profile's model (see settings_blocks);
     a refused block rejects the file. Accepted ones come back as ``settings``.
     """
-    md_files = sorted(input_dir.rglob("*.md"), key=_natural_sort_key)
+    md_files = sorted(
+        (p for p in input_dir.rglob("*.md") if "about" not in p.name.lower()),
+        key=_natural_sort_key,
+    )
     result: list[MarkdownFile] = []
     rejected = 0
     for md_path in md_files:

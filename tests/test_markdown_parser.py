@@ -353,3 +353,13 @@ class TestReadMarkdownFilesEmptyPrompt:
             "![ref](https://ok.example/1.jpg)\n", encoding="utf-8"
         )
         assert read_markdown_files(tmp_path) == []
+
+    def test_about_notes_are_left_out_untouched(self, tmp_path):
+        (tmp_path / "sub").mkdir()
+        note = tmp_path / "sub" / "Shot_About_v2.md"
+        note.write_text("A note.\n", encoding="utf-8")
+        (tmp_path / "@ANA_ABOUT.md").write_text("Another note.\n", encoding="utf-8")
+        (tmp_path / "shot.md").write_text("A real prompt.\n", encoding="utf-8")
+        files = read_markdown_files(tmp_path)
+        assert [f["prompt"] for f in files] == ["A real prompt."]
+        assert note.read_text(encoding="utf-8") == "A note.\n"
