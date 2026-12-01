@@ -153,7 +153,10 @@ def _execute_pipeline(ctx: PipelineContext) -> int:
     ts = _run_card_ts(placeholders)
     if any(getattr(r, "status", "") == "error" for r in results):
         write_run_error_log(ctx, results, ts=ts)
-    exit_code = _report_results(results, len(placeholders))
+    msgs = [r.error_msg for r in results if r.status == "error"]
+    shared = sum(1 for m in msgs if msgs.count(m) > 1) if ts else 0
+    covered = len(placeholders) - (1 if ts else 0) + shared
+    exit_code = _report_results(results, covered)
     if ctx.logs:
         # The run card's own .log name is the run-level _ERROR.log.
         cards = [p for p in placeholders if not p.name.endswith("_ERROR.png")]
