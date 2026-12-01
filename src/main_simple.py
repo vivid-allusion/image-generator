@@ -33,7 +33,7 @@ from .processing.generated_mark import mark_generated
 from .processing.inherit import mark_failed_inheritance, resolve_inherited_prompts
 from .processing.markdown_parser import read_markdown_files
 from .processing.payload import compose_run_payloads, embed_payloads, stamp_saved_file
-from .processing.placeholders import write_placeholders
+from .processing.placeholders import write_crash_placeholders, write_placeholders
 from .processing.profiles import (
     inherit_prompt_enabled,
     load_profile_standalone,
@@ -127,7 +127,8 @@ def _execute_pipeline(ctx: PipelineContext) -> int:
     inputs = build_inputs(ctx.md_files, ctx.platform, ctx.input_root, profile=ctx.profile)
     try:
         results, stamped = _run_with_progress(ctx, inputs)
-    except Exception:
+    except Exception as exc:
+        write_crash_placeholders(ctx, exc)
         write_run_error_log(ctx, [], traceback_text=traceback.format_exc())
         raise
     # For engines that send no save event; already marked files are left alone.

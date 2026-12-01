@@ -1,19 +1,20 @@
 """Generator-side error placeholder images for failed generations.
 
 Failed results get a red card with the error text written to the exact
-path the engine reserved (expected_path), so the output serial stays
-intact. Placeholders are only written when at least one generation
-succeeded in the run.
+path the engine reserved (expected_path), else at a name taken from the
+prompt file, with an ``_ERROR.log`` beside it. Every failed prompt gets one.
 """
 
 import textwrap
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 from loguru import logger
 from PIL import Image, ImageDraw, ImageFont
 
 from ..datatypes import MarkdownFile
+from ..utils.path_resolver import relative_posix
 from .context import PipelineContext
 from .markdown_parser import index_md_files
 from .payload import compose_payload, error_info, fit_payload, inject_payload
@@ -35,15 +36,19 @@ def write_placeholders(
     results: list[Any],
     payloads: dict[str, str] | None = None,
 ) -> list[Path]:
-    """Write error placeholders for failed results; returns paths written."""
+    """Write an error card + ``_ERROR.log`` for every failed result; returns card paths."""
     successes = success_paths(results)
     errors = [r for r in results if r.status == "error"]
-    if not _should_write_placeholders(errors, successes, ctx):
+    if not errors:
         return []
-    size = derive_size(ctx.profile, successes)
-    if size is None:
-        logger.error("Cannot determine placeholder size - skipping placeholders")
+    media_type = str(ctx.profile.get("media_type") or "image")
+    if media_type != "image":
+        logger.warning(
+            f"Skipping {len(errors)} placeholder(s): media_type={media_type} "
+            "is not supported (image-only)"
+        )
         return []
+    size = derive_size(ctx.profile, successes) or (1024, 1024)
 
     by_source = index_md_files(ctx.md_files)
     written: list[Path] = []
@@ -54,28 +59,33 @@ def write_placeholders(
     return written
 
 
-def _should_write_placeholders(
-    errors: list[Any],
-    successes: list[Path],
-    ctx: PipelineContext,
-) -> bool:
-    """Guard placeholders: needs errors, >=1 success, and image media_type."""
-    if not errors:
-        return False
-    if not successes:
-        logger.error(
-            f"All {len(errors)} generation(s) failed - no images produced; "
-            "no placeholders written"
+def write_crash_placeholders(ctx: PipelineContext, exc: Exception) -> list[Path]:
+    """Cards + logs for every input of a run whose engine raised."""
+    results = [
+        SimpleNamespace(
+            status="error",
+            source_path=md["path"],
+            path=None,
+            error_msg=f"{type(exc).__name__}: {exc}",
+            expected_path=None,
+            metadata={},
         )
-        return False
-    media_type = str(ctx.profile.get("media_type") or "image")
-    if media_type != "image":
-        logger.warning(
-            f"Skipping {len(errors)} placeholder(s): media_type={media_type} "
-            "is not supported (image-only)"
-        )
-        return False
-    return True
+        for md in ctx.md_files
+    ]
+    return write_placeholders(ctx, results)
+
+
+def _fallback_path(ctx: PipelineContext, source: Path) -> Path:
+    """Where an output named after the prompt file would go, never an existing file."""
+    ext = str(ctx.profile.get("parameters", {}).get("output_format") or "png").lstrip(".")
+    rel = relative_posix(source.parent, ctx.input_root) or ""
+    folder = ctx.output_dir / rel
+    path = folder / f"{source.stem}.{ext}"
+    n = 1
+    while path.exists():
+        path = folder / f"{source.stem}-{n}.{ext}"
+        n += 1
+    return path
 
 
 def _write_error_placeholder(
@@ -85,23 +95,19 @@ def _write_error_placeholder(
     payloads: dict[str, str] | None,
     size: tuple[int, int],
 ) -> Path | None:
-    """Render one error card at its reserved path; None when skipped."""
-    expected = getattr(result, "expected_path", None)
-    if not expected:
-        logger.error(
-            f"{result.source_path.name}: engine '{ctx.platform}' does not "
-            "support error placeholders - update the engine "
-            "(missing expected_path)"
-        )
-        return None
+    """Render one error card and its log; the reserved path, else a prompt-named one."""
+    expected = getattr(result, "expected_path", None) or _fallback_path(ctx, result.source_path)
     md_file = by_source.get(str(result.source_path))
-    if md_file is None:
-        logger.warning(f"{result.source_path.name}: no matching input - placeholder skipped")
-        return None
     try:
         expected.parent.mkdir(parents=True, exist_ok=True)
         render_placeholder(expected, result.error_msg, size)
-        if ctx.save_payloads:
+        log = expected.with_name(expected.stem + "_ERROR.log")
+        if not log.exists():
+            log.write_text(
+                f"prompt file: {result.source_path.name}\nerror: {result.error_msg}\n",
+                encoding="utf-8",
+            )
+        if ctx.save_payloads and md_file is not None:
             text = payloads.get(str(expected)) if payloads is not None else None
             if text is None:
                 payload = compose_payload(

@@ -262,10 +262,8 @@ class TestPerFileLogs:
         logs = _run_pipeline(monkeypatch, tmp_path, fail_all=True)
 
         assert len(logs) == 1
-        name = next(iter(logs))
-        assert name.startswith("image_generator_")
-        text = logs[name]
-        assert "=== Payload ===" not in text
+        # The failed prompt's red card counts as its output, so the log is per-file.
+        text = logs[next(iter(logs))]
         assert "=== Image Generator run log ===" in text
         assert "=== Console output ===" in text
         assert "=== Run summary ===" in text
@@ -336,7 +334,7 @@ def test_default_run_writes_no_log(monkeypatch: pytest.MonkeyPatch, tmp_path: Pa
     assert logs == {}
     assert [p.name for p in tmp_path.glob("*.log") if not p.name.endswith("_ERROR.log")] == []
     # The run had a failed item, so the always-on run-level ERROR log exists.
-    assert len(list(tmp_path.glob("*_ERROR.log"))) == 1
+    assert len(list(tmp_path.glob("??????_??????_ERROR.log"))) == 1
     assert (tmp_path / "0-a.png").exists()
 
 
@@ -403,7 +401,7 @@ class TestRunErrorLog:
     def test_failed_run_writes_run_error_log(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
         _run_pipeline(monkeypatch, tmp_path)
 
-        run_logs = list(tmp_path.glob("*_ERROR.log"))
+        run_logs = list(tmp_path.glob("??????_??????_ERROR.log"))
         assert len(run_logs) == 1
         text = run_logs[0].read_text()
         assert "=== Image Generator run failure log ===" in text
@@ -422,7 +420,7 @@ class TestRunErrorLog:
         logs = _run_pipeline(monkeypatch, tmp_path, logs=False)
 
         assert logs == {}
-        run_logs = list(tmp_path.glob("*_ERROR.log"))
+        run_logs = list(tmp_path.glob("??????_??????_ERROR.log"))
         assert len(run_logs) == 1
         assert "failed: b.md" in run_logs[0].read_text()
 
@@ -444,7 +442,7 @@ class TestRunErrorLog:
         )
 
         assert _execute_pipeline(ctx) == 0
-        assert list(tmp_path.glob("*_ERROR.log")) == []
+        assert list(tmp_path.glob("??????_??????_ERROR.log")) == []
 
     def test_engine_exception_writes_run_error_log_and_reraises(
         self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
@@ -473,7 +471,7 @@ class TestRunErrorLog:
         with pytest.raises(RuntimeError, match="provider exploded"):
             _execute_pipeline(ctx)
 
-        run_logs = list(tmp_path.glob("*_ERROR.log"))
+        run_logs = list(tmp_path.glob("??????_??????_ERROR.log"))
         assert len(run_logs) == 1
         text = run_logs[0].read_text()
         assert "counts: ok=0 failed=0" in text

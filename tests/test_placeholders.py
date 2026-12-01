@@ -10,6 +10,7 @@ from src.processing.payload import error_info, read_payload
 from src.processing.placeholders import (
     derive_size,
     render_placeholder,
+    write_crash_placeholders,
     write_placeholders,
 )
 
@@ -91,29 +92,47 @@ class TestWritePlaceholders:
         assert payload is not None
         assert payload["input_file"] == "b.md"
 
-    def test_all_fail_writes_nothing(self, tmp_path):
+    def test_all_fail_writes_card_and_log(self, tmp_path):
         expected = tmp_path / "260831_110155-b-0.png"
         results = [_error(expected)]
 
         written = write_placeholders(_ctx(_profile(), [_md()]), results)
 
-        assert written == []
-        assert not expected.exists()
+        assert written == [expected]
+        log = (tmp_path / "260831_110155-b-0_ERROR.log").read_text()
+        assert "b.md" in log and "API timeout" in log
 
-    def test_legacy_engine_missing_expected_path_is_skipped(self, tmp_path):
-        ok_path = tmp_path / "260831_110155-a-0.png"
-        Image.new("RGB", (10, 10), (10, 10, 10)).save(ok_path)
-        legacy = SimpleNamespace(
-            status="error",
-            source_path=Path("in/b.md"),
-            path=None,
-            error_msg="boom",
-        )
-        results = [_ok(ok_path), legacy]
+    def test_engine_own_error_log_is_kept(self, tmp_path):
+        expected = tmp_path / "b-0.png"
+        engine_log = tmp_path / "b-0_ERROR.log"
+        engine_log.write_text("engine's own")
 
-        written = write_placeholders(_ctx(_profile(), [_md()], platform="fal"), results)
+        write_placeholders(_ctx(_profile(), [_md()]), [_error(expected)])
 
-        assert written == []
+        assert engine_log.read_text() == "engine's own"
+
+    def test_missing_expected_path_names_card_after_prompt(self, tmp_path):
+        ctx = _ctx(_profile(parameters={}), [_md("in/scene1/b.md")])
+        ctx.output_dir = tmp_path
+        (tmp_path / "scene1").mkdir()
+        (tmp_path / "scene1" / "b.png").write_bytes(b"keep")
+
+        written = write_placeholders(ctx, [_error(None, source_path="in/scene1/b.md")])
+
+        assert written == [tmp_path / "scene1" / "b-1.png"]
+        assert (tmp_path / "scene1" / "b.png").read_bytes() == b"keep"
+        assert (tmp_path / "scene1" / "b-1_ERROR.log").exists()
+        with Image.open(written[0]) as img:
+            assert img.size == (1024, 1024)
+
+    def test_crash_writes_card_and_log_for_every_input(self, tmp_path):
+        ctx = _ctx(_profile(), [_md("in/a.md"), _md("in/b.md")])
+        ctx.output_dir = tmp_path
+
+        written = write_crash_placeholders(ctx, RuntimeError("link down"))
+
+        assert sorted(p.name for p in written) == ["a.png", "b.png"]
+        assert "link down" in (tmp_path / "a_ERROR.log").read_text()
 
     def test_video_media_type_skips_placeholders(self, tmp_path):
         ok_path = tmp_path / "260831_110155-a-0.png"
