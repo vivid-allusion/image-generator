@@ -188,6 +188,7 @@ def write_run_error_log(
     ctx: PipelineContext,
     results: list[Any],
     traceback_text: str | None = None,
+    ts: str | None = None,
 ) -> Path | None:
     """Write the always-on run-level ``<YYMMDD_HHMMSS>_ERROR.log``.
 
@@ -196,7 +197,7 @@ def write_run_error_log(
     traceback) — independent of the opt-in run-log flag. Returns the written
     path, or None when the write itself failed (logged, never raised).
     """
-    ts = datetime.now().strftime(TIMESTAMP_FORMAT)
+    ts = ts or datetime.now().strftime(TIMESTAMP_FORMAT)
     path = ctx.output_dir / f"{ts}_ERROR.log"
     ok = sum(1 for r in results if is_success(r))
     failed = sum(1 for r in results if getattr(r, "status", "") == "error")

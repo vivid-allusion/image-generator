@@ -115,6 +115,12 @@ def _resolve_payload_inheritance(ctx: PipelineContext) -> None:
     ctx.inherit_failed = {str(md["path"]) for md in ctx.md_files} - set(ctx.inherited)
 
 
+def _run_card_ts(cards: list[Path]) -> str | None:
+    """The stamp of the run's shared-failure card, so its run-level log matches it."""
+    stamps = [p.stem.removesuffix("_ERROR") for p in cards if p.name.endswith("_ERROR.png")]
+    return stamps[0] if stamps else None
+
+
 def _execute_pipeline(ctx: PipelineContext) -> int:
     """Run the core generation pipeline: resolve inheritance → build inputs →
     run → report → log.
@@ -128,16 +134,14 @@ def _execute_pipeline(ctx: PipelineContext) -> int:
     try:
         results, stamped = _run_with_progress(ctx, inputs)
     except Exception as exc:
-        write_crash_placeholders(ctx, exc)
-        write_run_error_log(ctx, [], traceback_text=traceback.format_exc())
+        ts = _run_card_ts(write_crash_placeholders(ctx, exc))
+        write_run_error_log(ctx, [], traceback_text=traceback.format_exc(), ts=ts)
         raise
     # For engines that send no save event; already marked files are left alone.
     for result in results:
         if is_success(result):
             mark_generated(result.source_path)
     mark_failed_inheritance(results, ctx.inherit_failed, stamped)
-    if any(getattr(r, "status", "") == "error" for r in results):
-        write_run_error_log(ctx, results)
 
     payloads = compose_run_payloads(ctx, results)
     generated = success_paths(results)
@@ -146,9 +150,14 @@ def _execute_pipeline(ctx: PipelineContext) -> int:
         results,
         payloads=payloads if ctx.save_payloads else None,
     )
+    ts = _run_card_ts(placeholders)
+    if any(getattr(r, "status", "") == "error" for r in results):
+        write_run_error_log(ctx, results, ts=ts)
     exit_code = _report_results(results, len(placeholders))
     if ctx.logs:
-        write_run_logs(generated + placeholders, ctx.output_dir, ctx, payloads, results)
+        # The run card's own .log name is the run-level _ERROR.log.
+        cards = [p for p in placeholders if not p.name.endswith("_ERROR.png")]
+        write_run_logs(generated + cards, ctx.output_dir, ctx, payloads, results)
     if ctx.save_payloads:
         embed_payloads(results, payloads, skip=stamped, md_files=ctx.md_files)
     return exit_code

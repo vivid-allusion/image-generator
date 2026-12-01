@@ -416,6 +416,66 @@ class TestRunErrorLog:
         assert f"error_log: {tmp_path / '1-b_ERROR.log'}" in text
         assert "traceback:" not in text
 
+    def test_shared_failure_card_shares_the_run_error_log_stem(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ):
+        _install_stub_engine_module(monkeypatch)
+        ctx = PipelineContext(
+            md_files=[_md("in/a.md", "fail one"), _md("in/b.md", "fail two")],
+            engine=StubEngine(tmp_path),
+            platform="replicate",
+            profile=_profile(),
+            output_dir=tmp_path,
+            input_root=Path("in"),
+            save_payloads=True,
+            logs=True,
+            run_mode="project",
+            cli_args={"dry_run": False},
+        )
+
+        assert _execute_pipeline(ctx) == 1
+
+        cards = list(tmp_path.glob("??????_??????_ERROR.png"))
+        assert len(cards) == 1
+        log = cards[0].with_suffix(".log")
+        text = log.read_text()
+        assert "=== Image Generator run failure log ===" in text
+        assert "failed: a.md" in text and "failed: b.md" in text
+        assert "Prediction failed (E005)" in text
+        assert not any(p.name.startswith(("0-", "1-")) for p in tmp_path.iterdir())
+
+    def test_engine_crash_card_shares_the_run_error_log_stem(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ):
+        class ExplodingEngine:
+            PROVIDER_NAME = "Boom"
+            _on_progress = None
+
+            def run(self, inputs: list) -> list:
+                raise RuntimeError("provider exploded")
+
+        _install_stub_engine_module(monkeypatch)
+        ctx = PipelineContext(
+            md_files=[_md("in/a.md", "a castle"), _md("in/b.md", "a tram")],
+            engine=ExplodingEngine(),
+            platform="replicate",
+            profile=_profile(),
+            output_dir=tmp_path,
+            input_root=Path("in"),
+            save_payloads=False,
+            logs=False,
+            run_mode="project",
+            cli_args={},
+        )
+
+        with pytest.raises(RuntimeError):
+            _execute_pipeline(ctx)
+
+        cards = list(tmp_path.glob("??????_??????_ERROR.png"))
+        assert len(cards) == 1
+        assert "provider exploded" in cards[0].with_suffix(".log").read_text()
+        assert sorted(p.suffix for p in tmp_path.iterdir()) == [".log", ".png"]
+
     def test_run_error_log_written_without_logs_flag(
         self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
     ):

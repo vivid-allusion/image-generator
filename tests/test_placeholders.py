@@ -1,5 +1,6 @@
 """Tests for generator-side error placeholder images."""
 
+import re
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -133,14 +134,67 @@ class TestWritePlaceholders:
         with Image.open(written[0]) as img:
             assert img.size == (1024, 1024)
 
-    def test_crash_writes_card_and_log_for_every_input(self, tmp_path):
+    def test_crash_writes_one_run_card_for_all_inputs(self, tmp_path):
         ctx = _ctx(_profile(), [_md("in/a.md"), _md("in/b.md")])
         ctx.output_dir = tmp_path
 
         written = write_crash_placeholders(ctx, RuntimeError("link down"))
 
-        assert sorted(p.name for p in written) == ["a_FAILED.png", "b_FAILED.png"]
+        assert len(written) == 1
+        assert re.fullmatch(r"\d{6}_\d{6}_ERROR\.png", written[0].name)
+        assert list(tmp_path.iterdir()) == written
+
+    def test_crash_of_one_input_writes_its_own_card_and_log(self, tmp_path):
+        ctx = _ctx(_profile(), [_md("in/a.md")])
+        ctx.output_dir = tmp_path
+
+        written = write_crash_placeholders(ctx, RuntimeError("link down"))
+
+        assert [p.name for p in written] == ["a_FAILED.png"]
         assert "link down" in (tmp_path / "a_ERROR.log").read_text()
+
+    def test_shared_error_writes_one_run_card(self, tmp_path):
+        ctx = _ctx(_profile(), [_md("in/a.md"), _md("in/b.md"), _md("in/c.md")])
+        ctx.output_dir = tmp_path
+        results = [
+            _error(tmp_path / f"{s}-0.png", msg="blank setting", source_path=f"in/{s}.md")
+            for s in ("a", "b", "c")
+        ]
+
+        written = write_placeholders(ctx, results)
+
+        assert len(written) == 1
+        card = written[0]
+        assert re.fullmatch(r"\d{6}_\d{6}_ERROR\.png", card.name)
+        assert card.parent == tmp_path
+        assert list(tmp_path.iterdir()) == [card]
+        with Image.open(card) as img:
+            assert img.getpixel((5, 5)) == (200, 0, 0)
+        assert read_payload(card) is None
+
+    def test_unshared_error_keeps_own_card_beside_run_card(self, tmp_path):
+        ok_path = tmp_path / "a-0.png"
+        Image.new("RGB", (10, 10), (0, 160, 0)).save(ok_path)
+        ctx = _ctx(
+            _profile(),
+            [_md("in/a.md"), _md("in/b.md"), _md("in/c.md"), _md("in/d.md")],
+        )
+        ctx.output_dir = tmp_path
+        results = [
+            _ok(ok_path),
+            _error(tmp_path / "b-1.png", msg="blank setting", source_path="in/b.md"),
+            _error(tmp_path / "c-2.png", msg="blank setting", source_path="in/c.md"),
+            _error(tmp_path / "d-3.png", msg="flagged", source_path="in/d.md"),
+        ]
+
+        written = write_placeholders(ctx, results)
+
+        assert written[0] == tmp_path / "d-3_FAILED.png"
+        assert re.fullmatch(r"\d{6}_\d{6}_ERROR\.png", written[1].name)
+        assert "flagged" in (tmp_path / "d-3_ERROR.log").read_text()
+        assert not any(p.name.startswith(("b-", "c-")) for p in tmp_path.iterdir())
+        with Image.open(ok_path) as img:
+            assert img.getpixel((5, 5)) == (0, 160, 0)
 
     def test_video_media_type_skips_placeholders(self, tmp_path):
         ok_path = tmp_path / "260831_110155-a-0.png"

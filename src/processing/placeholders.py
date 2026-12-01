@@ -2,11 +2,13 @@
 
 Failed results get a red card with the error text, named ``_FAILED`` after
 the take the engine reserved (expected_path), else after the prompt file,
-with an ``_ERROR.log`` beside it. Every failed prompt gets one. The take's
-own name stays free.
+with an ``_ERROR.log`` beside it. Prompts that share one error text get
+instead a single ``<ts>_ERROR.png`` for the run, beside the run-level
+``<ts>_ERROR.log``. The take's own name stays free.
 """
 
 import textwrap
+from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -14,6 +16,7 @@ from typing import Any
 from loguru import logger
 from PIL import Image, ImageDraw, ImageFont
 
+from ..constants import TIMESTAMP_FORMAT
 from ..datatypes import MarkdownFile
 from ..utils.path_resolver import relative_posix
 from .context import PipelineContext
@@ -43,7 +46,11 @@ def write_placeholders(
     results: list[Any],
     payloads: dict[str, str] | None = None,
 ) -> list[Path]:
-    """Write an error card + ``_ERROR.log`` for every failed result; returns card paths."""
+    """Write error cards for failed results; returns card paths.
+
+    A result whose error text no other shares gets its own card + ``_ERROR.log``;
+    the rest share one ``<ts>_ERROR.png`` at the top of the output folder.
+    """
     successes = success_paths(results)
     errors = [r for r in results if r.status == "error"]
     if not errors:
@@ -57,13 +64,40 @@ def write_placeholders(
         return []
     size = derive_size(ctx.profile, successes) or (1024, 1024)
 
+    groups: dict[str, list[Any]] = {}
+    for result in errors:
+        groups.setdefault(result.error_msg, []).append(result)
+    shared = {msg: group for msg, group in groups.items() if len(group) > 1}
     by_source = index_md_files(ctx.md_files)
     written: list[Path] = []
-    for result in errors:
-        path = _write_error_placeholder(ctx, result, by_source, payloads, size)
+    for msg, group in groups.items():
+        if msg not in shared:
+            path = _write_error_placeholder(ctx, group[0], by_source, payloads, size)
+            if path is not None:
+                written.append(path)
+    if shared:
+        path = _write_run_card(ctx, shared, size)
         if path is not None:
             written.append(path)
     return written
+
+
+def _write_run_card(
+    ctx: PipelineContext,
+    shared: dict[str, list[Any]],
+    size: tuple[int, int],
+) -> Path | None:
+    """Render the one run card naming each shared reason and how many prompts it failed."""
+    card = ctx.output_dir / f"{datetime.now().strftime(TIMESTAMP_FORMAT)}_ERROR.png"
+    text = " ".join(f"{len(group)} prompts failed: {msg}" for msg, group in shared.items())
+    try:
+        card.parent.mkdir(parents=True, exist_ok=True)
+        render_placeholder(card, text, size)
+        logger.info(f"Run error card written: {card}")
+        return card
+    except Exception as exc:
+        logger.error(f"Failed to write the run error card: {exc}")
+        return None
 
 
 def write_crash_placeholders(ctx: PipelineContext, exc: Exception) -> list[Path]:
