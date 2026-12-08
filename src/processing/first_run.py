@@ -4,6 +4,7 @@ Extracted from _run_standalone() to keep main_simple.py under 250 lines.
 """
 
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -41,7 +42,7 @@ def handle_first_run(
             return None
 
     profile: dict[str, Any] = {"platform": platform}
-    ctx = make_engine_ctx(platform, search_paths, profile, Path("/tmp"), api_key)
+    ctx = make_engine_ctx(platform, search_paths, profile, Path(tempfile.gettempdir()), api_key)
 
     try:
         load_engine_or_install(ctx, auto_install)
