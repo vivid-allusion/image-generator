@@ -6,7 +6,7 @@ into ``sys.modules`` so no provider, key, or network is needed.
 
 Manual throwaway pilot (project mode, ``--platform stub``; no provider key):
 
-    ./venv/bin/python -m src.main_simple \
+    ./venv/bin/python -m image_generator.main_simple \
         --input_dir <throwaway>/in \
         --profile <composed.yaml with reference_images: [preset_one, preset_two]> \
         --output_dir <throwaway>/out \
@@ -26,8 +26,8 @@ from pathlib import Path
 
 import pytest
 
-from src.exceptions import PreflightExit
-from src.processing.context import PipelineContext
+from image_generator.exceptions import PreflightExit
+from image_generator.processing.context import PipelineContext
 
 
 @dataclass
@@ -63,7 +63,7 @@ def test_cross_repo_pilot_stub_engine_boundary(stub_engine, monkeypatch, tmp_pat
     """The W95 pilot, adapted: a composed profile's preset refs reach the Engine
     after the bullet's own, the input dir is untouched, and the run payload
     records provenance."""
-    import src.main_simple as main_simple
+    import image_generator.main_simple as main_simple
 
     input_dir = tmp_path / "in"
     input_dir.mkdir()
@@ -131,7 +131,7 @@ def test_cross_repo_pilot_stub_engine_boundary(stub_engine, monkeypatch, tmp_pat
 def test_dry_run_preflight_exits_without_composing(tmp_path):
     """--dry-run must compose nothing: the pre-flight check raises PreflightExit
     before any engine call (plan §5 step 5)."""
-    import src.main_simple as main_simple
+    import image_generator.main_simple as main_simple
 
     out_dir = tmp_path / "out"
     out_dir.mkdir()
@@ -147,7 +147,7 @@ def test_no_new_cli_flag_profile_is_the_only_transport():
     """W22 adds no CLI flag for reference media; the composed profile is the
     only transport (plan §2). The inherit_prompt override flags are a later
     workstream and unrelated to reference media."""
-    from src.cli import _ARGUMENTS
+    from image_generator.cli import _ARGUMENTS
 
     flags = {flag for spec in _ARGUMENTS for flag in spec["flags"]}
 

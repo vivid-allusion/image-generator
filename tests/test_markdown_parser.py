@@ -4,7 +4,7 @@ import io
 
 from loguru import logger
 
-from src.processing.markdown_parser import (
+from image_generator.processing.markdown_parser import (
     extract_all_image_urls,
     extract_prompt_text,
     parse_markdown,
@@ -234,7 +234,7 @@ class TestValidateImageUrls:
             return FakeResponse()
 
         monkeypatch.setattr(
-            "src.processing.markdown_parser.urllib.request.urlopen", fake_urlopen
+            "image_generator.processing.markdown_parser.urllib.request.urlopen", fake_urlopen
         )
         raw = "https://host/FS_Ferenc_Szálasi/i.png"
         valid, invalid = validate_image_urls([raw])
@@ -265,7 +265,7 @@ class TestReadMarkdownFilesValidation:
         (tmp_path / "t2i.md").write_text("a sunset over the bay\n", encoding="utf-8")
         called = []
         monkeypatch.setattr(
-            "src.processing.markdown_parser.validate_image_urls",
+            "image_generator.processing.markdown_parser.validate_image_urls",
             lambda urls, timeout=5.0, workers=4: called.append(urls) or ([], []),
         )
         files = read_markdown_files(tmp_path)
@@ -278,7 +278,7 @@ class TestReadMarkdownFilesValidation:
             "prompt\n![x](https://dead.example/1.jpg)\n", encoding="utf-8"
         )
         monkeypatch.setattr(
-            "src.processing.markdown_parser.validate_image_urls",
+            "image_generator.processing.markdown_parser.validate_image_urls",
             lambda urls, timeout=5.0, workers=4: ([], list(urls)),
         )
         assert read_markdown_files(tmp_path) == []
@@ -289,7 +289,7 @@ class TestReadMarkdownFilesValidation:
             encoding="utf-8",
         )
         monkeypatch.setattr(
-            "src.processing.markdown_parser.validate_image_urls",
+            "image_generator.processing.markdown_parser.validate_image_urls",
             lambda urls, timeout=5.0, workers=4: ([urls[0]], [urls[1]]),
         )
         assert read_markdown_files(tmp_path) == []
@@ -299,7 +299,7 @@ class TestReadMarkdownFilesValidation:
             "prompt\n![a](https://ok.example/1.jpg)\n", encoding="utf-8"
         )
         monkeypatch.setattr(
-            "src.processing.markdown_parser.validate_image_urls",
+            "image_generator.processing.markdown_parser.validate_image_urls",
             lambda urls, timeout=5.0, workers=4: (list(urls), []),
         )
         files = read_markdown_files(tmp_path)
@@ -327,7 +327,7 @@ class TestReadMarkdownFilesEmptyPrompt:
             "```prompt\n```\n![ref](https://ok.example/1.jpg)\n", encoding="utf-8"
         )
         monkeypatch.setattr(
-            "src.processing.markdown_parser.validate_image_urls",
+            "image_generator.processing.markdown_parser.validate_image_urls",
             lambda urls, timeout=5.0, workers=4: (list(urls), []),
         )
         files = read_markdown_files(tmp_path, allow_empty_prompt=True)
@@ -340,7 +340,7 @@ class TestReadMarkdownFilesEmptyPrompt:
             "![ref](https://ok.example/1.jpg)\n", encoding="utf-8"
         )
         monkeypatch.setattr(
-            "src.processing.markdown_parser.validate_image_urls",
+            "image_generator.processing.markdown_parser.validate_image_urls",
             lambda urls, timeout=5.0, workers=4: (list(urls), []),
         )
         files = read_markdown_files(tmp_path, allow_empty_prompt=True)

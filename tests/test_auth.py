@@ -5,8 +5,8 @@ from unittest.mock import patch
 
 import pytest
 
-from src.auth import get_api_key
-from src.exceptions import AuthenticationError
+from image_generator.auth import get_api_key
+from image_generator.exceptions import AuthenticationError
 
 
 class TestGetApiKey:
@@ -22,7 +22,7 @@ class TestGetApiKey:
 
     def test_missing_key_raises(self):
         with patch.dict(os.environ, {}, clear=True):
-            with patch("src.auth.env.load_dotenv"):
+            with patch("image_generator.auth.env.load_dotenv"):
                 with pytest.raises(AuthenticationError, match="No API key found"):
                     get_api_key("replicate")
 
@@ -40,7 +40,7 @@ class TestProviderList:
         (pkg / "metadata.py").write_text(body)
 
     def test_fleet_list_has_reapi_and_yir(self):
-        from src.auth import CORE_ENGINE_PLATFORMS, _key_name, supported_platforms
+        from image_generator.auth import CORE_ENGINE_PLATFORMS, _key_name, supported_platforms
 
         assert {"reapi", "yir"} <= set(CORE_ENGINE_PLATFORMS)
         assert set(CORE_ENGINE_PLATFORMS) <= set(supported_platforms())
@@ -48,23 +48,23 @@ class TestProviderList:
         assert _key_name("fal") == "FAL_KEY"
 
     def test_engine_metadata_names_its_key(self, tmp_path, monkeypatch):
-        from src.auth import _key_name, supported_platforms
+        from image_generator.auth import _key_name, supported_platforms
 
         self._engine(tmp_path / "ENGINES", "zeta", 'API_KEY_ENV_VAR = "ZETA_TOKEN"\n')
         monkeypatch.chdir(tmp_path)
         monkeypatch.setattr(
-            "src.engine_helpers.find_generator_engines_dir", lambda: tmp_path / "ENGINES"
+            "image_generator.engine_helpers.find_generator_engines_dir", lambda: tmp_path / "ENGINES"
         )
         assert "zeta" in supported_platforms()
         assert _key_name("zeta") == "ZETA_TOKEN"
 
     def test_broken_metadata_is_skipped(self, tmp_path, monkeypatch):
-        from src.auth import _key_name, supported_platforms
+        from image_generator.auth import _key_name, supported_platforms
 
         self._engine(tmp_path / "ENGINES", "bad", "raise RuntimeError('boom')\n")
         monkeypatch.chdir(tmp_path)
         monkeypatch.setattr(
-            "src.engine_helpers.find_generator_engines_dir", lambda: tmp_path / "ENGINES"
+            "image_generator.engine_helpers.find_generator_engines_dir", lambda: tmp_path / "ENGINES"
         )
         assert "bad" not in supported_platforms()
         assert _key_name("bad") == "BAD_API_KEY"

@@ -1,7 +1,7 @@
 from pathlib import Path
 
-import src.main_simple as main_simple
-from src.engine_helpers import find_generator_engines_dir, find_project_engines_dir
+import image_generator.main_simple as main_simple
+from image_generator.engine_helpers import find_generator_engines_dir, find_project_engines_dir
 
 
 def test_finds_new_project_layout(tmp_path: Path) -> None:

@@ -36,7 +36,7 @@ PASS_STORE_PREFIX: str = "helmer/"
 
 # Vendored copy of CORE_ENGINE_PLATFORMS from the Helmer Transceiver
 # (hhc/engine_registry.py, the canonical fleet list). Change it there first, then
-# re-vendor; keep it identical, the way src/engine_loader.py is.
+# re-vendor; keep it identical, the way image_generator/engine_loader.py is.
 CORE_ENGINE_PLATFORMS: list[str] = [
     "replicate",
     "fal",

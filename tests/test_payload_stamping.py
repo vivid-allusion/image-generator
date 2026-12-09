@@ -10,9 +10,9 @@ import pytest
 from loguru import logger
 from PIL import Image
 
-from src.main_simple import _execute_pipeline
-from src.processing.context import PipelineContext
-from src.processing.payload import compose_payload, inject_payload, read_payload
+from image_generator.main_simple import _execute_pipeline
+from image_generator.processing.context import PipelineContext
+from image_generator.processing.payload import compose_payload, inject_payload, read_payload
 
 
 class _StagingStubEngine:

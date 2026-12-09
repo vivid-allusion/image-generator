@@ -4,8 +4,8 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 
-from src.processing.markdown_parser import parse_markdown
-from src.processing.payload import embed_payloads, stamp_file
+from image_generator.processing.markdown_parser import parse_markdown
+from image_generator.processing.payload import embed_payloads, stamp_file
 
 TEXT = json.dumps(
     {

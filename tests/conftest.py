@@ -1,4 +1,4 @@
-"""Pytest configuration — ensures `src` is importable regardless of working directory."""
+"""Pytest configuration — ensures `image_generator` is importable regardless of working directory."""
 
 import sys
 from pathlib import Path

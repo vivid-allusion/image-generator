@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from src.processing.markdown_parser import parse_markdown, read_markdown_files
-from src.processing.settings_blocks import resolve_settings
+from image_generator.processing.markdown_parser import parse_markdown, read_markdown_files
+from image_generator.processing.settings_blocks import resolve_settings
 
 PARAMS = {
     "aspect_ratio": {"type": "select", "options": [{"value": "16:9"}, {"value": "9:16"}]},

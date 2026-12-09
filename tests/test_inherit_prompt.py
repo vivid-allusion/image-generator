@@ -10,12 +10,12 @@ import pytest
 from loguru import logger
 from PIL import Image
 
-from src.exceptions import ConfigurationError
-from src.processing.context import PipelineContext
-from src.processing.inherit import mark_failed_inheritance, resolve_inherited_prompts
-from src.processing.payload import compose_payload, read_payload
-from src.processing.payload_containers import inject_jpeg
-from src.processing.profiles import inherit_prompt_enabled, profile_has_prompt_text
+from image_generator.exceptions import ConfigurationError
+from image_generator.processing.context import PipelineContext
+from image_generator.processing.inherit import mark_failed_inheritance, resolve_inherited_prompts
+from image_generator.processing.payload import compose_payload, read_payload
+from image_generator.processing.payload_containers import inject_jpeg
+from image_generator.processing.profiles import inherit_prompt_enabled, profile_has_prompt_text
 
 FIRST = "https://b2/first.png"
 SECOND = "https://b2/second.png"
@@ -67,7 +67,7 @@ def _patch_fetch(monkeypatch: pytest.MonkeyPatch, data: bytes | None) -> list[st
         calls.append(url)
         return data
 
-    monkeypatch.setattr("src.processing.inherit.fetch_image", fake_fetch)
+    monkeypatch.setattr("image_generator.processing.inherit.fetch_image", fake_fetch)
     return calls
 
 
@@ -166,7 +166,7 @@ def test_no_references_means_no_fetch(monkeypatch, tmp_path):
     def boom(url: str, timeout: float | None = None) -> bytes:
         raise AssertionError("must not fetch without references")
 
-    monkeypatch.setattr("src.processing.inherit.fetch_image", boom)
+    monkeypatch.setattr("image_generator.processing.inherit.fetch_image", boom)
 
     assert resolve_inherited_prompts([_md(tmp_path, refs=[])]) == {}
 
@@ -252,7 +252,7 @@ def test_compose_without_inheritance_records_the_run_prompt(tmp_path):
 
 
 def test_cli_flags_parse(monkeypatch):
-    from src.cli import parse_args
+    from image_generator.cli import parse_args
 
     monkeypatch.setattr(sys, "argv", ["prog"])
     assert parse_args().inherit_prompt is None
@@ -263,7 +263,7 @@ def test_cli_flags_parse(monkeypatch):
 
 
 def test_prepare_profile_cli_override_wins():
-    import src.main_simple as main_simple
+    import image_generator.main_simple as main_simple
 
     args = SimpleNamespace(platform=None, force_png=False, inherit_prompt=None)
     assert main_simple._prepare_profile({"inherit_prompt": True}, args)["inherit_prompt"] is True
@@ -280,7 +280,7 @@ def test_prepare_profile_cli_override_wins():
 def test_pipeline_stamps_the_inherited_prompt_but_sends_the_run_prompt(monkeypatch, tmp_path):
     """The engine still receives this run's own wording; only the stamped
     recipe inherits (the edit instruction is what the model must act on)."""
-    import src.main_simple as main_simple
+    import image_generator.main_simple as main_simple
 
     class InputFile:
         def __init__(self, *, path, prompt, reference_urls, metadata):
@@ -354,7 +354,7 @@ def test_pipeline_stamps_the_inherited_prompt_but_sends_the_run_prompt(monkeypat
 def test_failed_inheritance_marks_the_output_and_restamps(monkeypatch, tmp_path):
     """Outputs whose inheritance did not resolve gain the marker suffix, and a
     file stamped on its save event is re-stamped under the new name."""
-    import src.main_simple as main_simple
+    import image_generator.main_simple as main_simple
 
     class InputFile:
         def __init__(self, *, path, prompt, reference_urls, metadata):
@@ -370,7 +370,7 @@ def test_failed_inheritance_marks_the_output_and_restamps(monkeypatch, tmp_path)
     def fake_fetch(url: str, timeout: float | None = None) -> bytes | None:
         return _image_bytes(_recipe_text()) if url == FIRST else None
 
-    monkeypatch.setattr("src.processing.inherit.fetch_image", fake_fetch)
+    monkeypatch.setattr("image_generator.processing.inherit.fetch_image", fake_fetch)
 
     in_dir = tmp_path / "in"
     in_dir.mkdir()

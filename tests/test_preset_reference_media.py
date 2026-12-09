@@ -12,10 +12,10 @@ from pathlib import Path
 
 import pytest
 
-from src.engine_helpers import build_inputs
-from src.exceptions import ConfigurationError
-from src.processing.context import PipelineContext
-from src.processing.payload import compose_payload
+from image_generator.engine_helpers import build_inputs
+from image_generator.exceptions import ConfigurationError
+from image_generator.processing.context import PipelineContext
+from image_generator.processing.payload import compose_payload
 
 
 @dataclass
@@ -91,7 +91,7 @@ def test_build_inputs_malformed_reference_images_raises(stub_engine, tmp_path, v
 
 
 def test_execute_pipeline_passes_profile_to_build_inputs(monkeypatch, tmp_path):
-    import src.main_simple as main_simple
+    import image_generator.main_simple as main_simple
 
     ctx = PipelineContext(
         md_files=[_md([BULLET], tmp_path)],

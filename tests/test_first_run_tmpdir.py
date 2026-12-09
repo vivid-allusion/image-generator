@@ -4,7 +4,7 @@ import tempfile
 from pathlib import Path
 from unittest.mock import patch
 
-from src.processing import first_run
+from image_generator.processing import first_run
 
 
 def test_engine_output_dir_is_system_tempdir(tmp_path: Path, monkeypatch) -> None:

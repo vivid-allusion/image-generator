@@ -7,8 +7,8 @@ from email.message import Message
 
 import pytest
 
-from src.processing import markdown_parser as mp
-from src.processing.inherit import FETCH_WORKERS, fetch_image
+from image_generator.processing import markdown_parser as mp
+from image_generator.processing.inherit import FETCH_WORKERS, fetch_image
 
 
 def _err(code: int, retry_after: str | None = None) -> urllib.error.HTTPError:

@@ -9,12 +9,12 @@ from types import ModuleType, SimpleNamespace
 import pytest
 from PIL import Image
 
-from src.cli import parse_args
-from src.main_simple import _execute_pipeline, _logs_enabled, _make_pipeline_context
-from src.processing.context import PipelineContext
-from src.processing.payload import read_payload
-from src.utils import logging as capture_mod
-from src.utils.logging import (
+from image_generator.cli import parse_args
+from image_generator.main_simple import _execute_pipeline, _logs_enabled, _make_pipeline_context
+from image_generator.processing.context import PipelineContext
+from image_generator.processing.payload import read_payload
+from image_generator.utils import logging as capture_mod
+from image_generator.utils.logging import (
     _TeeStream,
     _TerminalCleaner,
     start_output_capture,

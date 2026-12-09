@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from src.processing.generated_mark import mark_generated
+from image_generator.processing.generated_mark import mark_generated
 
 
 @pytest.mark.parametrize(

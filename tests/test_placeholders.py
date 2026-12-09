@@ -6,9 +6,9 @@ from types import SimpleNamespace
 
 from PIL import Image
 
-from src.processing.context import PipelineContext
-from src.processing.payload import error_info, read_payload
-from src.processing.placeholders import (
+from image_generator.processing.context import PipelineContext
+from image_generator.processing.payload import error_info, read_payload
+from image_generator.processing.placeholders import (
     derive_size,
     render_placeholder,
     write_crash_placeholders,

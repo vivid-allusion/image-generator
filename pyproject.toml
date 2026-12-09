@@ -1,3 +1,7 @@
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "image-generator"
 version = "2.1.0"
@@ -11,8 +15,11 @@ dependencies = [
     "pillow",
 ]
 
+[tool.setuptools.packages.find]
+include = ["image_generator*"]
+
 [project.scripts]
-image-generator = "src.main_simple:main"
+image-generator = "image_generator.main_simple:main"
 
 [tool.ruff]
 target-version = "py310"

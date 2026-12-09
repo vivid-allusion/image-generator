@@ -13,9 +13,9 @@ from pathlib import Path
 import pytest
 from loguru import logger
 
-from src.processing.markdown_parser import parse_markdown, read_markdown_files
-from src.processing.payload import inject_payload, read_payload
-from src.processing.payload_containers import (
+from image_generator.processing.markdown_parser import parse_markdown, read_markdown_files
+from image_generator.processing.payload import inject_payload, read_payload
+from image_generator.processing.payload_containers import (
     XMP_NAMESPACE,
     extract_description,
     inject_jpeg,

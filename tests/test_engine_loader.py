@@ -5,8 +5,8 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from src.engine_helpers import _relative_dir
-from src.engine_loader import EngineLoadContext, load_engine
+from image_generator.engine_helpers import _relative_dir
+from image_generator.engine_loader import EngineLoadContext, load_engine
 
 
 class TestRelativeDir:
@@ -26,8 +26,8 @@ class TestRelativeDir:
 class TestLoadEngine:
     def test_platform_none_defaults_to_replicate(self):
         with (
-            patch("src.engine_loader.importlib.util.spec_from_file_location") as mock_spec,
-            patch("src.engine_loader.importlib.util.module_from_spec") as mock_module,
+            patch("image_generator.engine_loader.importlib.util.spec_from_file_location") as mock_spec,
+            patch("image_generator.engine_loader.importlib.util.module_from_spec") as mock_module,
         ):
             mock_engine_class = MagicMock()
             mock_module.return_value.Engine = mock_engine_class
