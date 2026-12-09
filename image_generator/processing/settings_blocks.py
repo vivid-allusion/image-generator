@@ -9,20 +9,29 @@ import tomllib
 from pathlib import Path
 from typing import Any
 
+from ..engine_loader import installed_engine_dir
+
 _BOOLS = {"on": True, "true": True, "yes": True, "off": False, "false": False, "no": False}
 
 
 def endpoint_params(profile: dict[str, Any], search_paths: list[Path]) -> dict[str, Any] | None:
     """Return the `[params]` table of the profile's endpoint file, or None if not found."""
     platform, endpoint = profile.get("platform"), profile.get("endpoint")
-    for root in search_paths:
-        for toml in sorted(root.glob(f"engine-{platform}/engine_{platform}/endpoints/*/*.toml")):
-            try:
-                data = tomllib.loads(toml.read_text(encoding="utf-8"))
-            except (OSError, tomllib.TOMLDecodeError):
-                continue
-            if data.get("endpoint") == endpoint:
-                return data.get("params", {})
+    tomls = [
+        t
+        for root in search_paths
+        for t in sorted(root.glob(f"engine-{platform}/engine_{platform}/endpoints/*/*.toml"))
+    ]
+    if not tomls:
+        installed = installed_engine_dir(str(platform))
+        tomls = sorted(installed.glob("endpoints/*/*.toml")) if installed else []
+    for toml in tomls:
+        try:
+            data = tomllib.loads(toml.read_text(encoding="utf-8"))
+        except (OSError, tomllib.TOMLDecodeError):
+            continue
+        if data.get("endpoint") == endpoint:
+            return data.get("params", {})
     return None
 
 

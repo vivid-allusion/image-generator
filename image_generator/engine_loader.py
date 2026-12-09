@@ -9,10 +9,15 @@ accepted divergence (W5 M5): hc/engines.py is a facet — it also imports
 hc.engine_registry and hc.surface and exports `engines_list` / `OPS`, which
 do not exist in a Generator. Only the loader functions below are vendored; this
 Generator's copy stays byte-identical to the other Generator's.
+
+accepted divergence (L974): when no engine-<platform> folder exists, an engine
+that is only pip-installed (package engine_<platform>) is found and imported
+instead (`installed_engine_dir`); a folder still wins. Not yet in the canonical.
 """
 
 import importlib
 import importlib.util
+import pkgutil
 import shutil
 import subprocess
 import sys
@@ -63,8 +68,21 @@ class EngineLoadContext:
     on_progress: Callable[[str], None] | None = None
 
 
+def installed_engine_dir(platform: str) -> Path | None:
+    """Return the directory of the pip-installed package engine_<platform>, or None."""
+    try:
+        spec = importlib.util.find_spec(f"engine_{platform}")
+    except (ImportError, ValueError):
+        return None
+    if spec is None or not spec.submodule_search_locations:
+        return None
+    return Path(next(iter(spec.submodule_search_locations)))
+
+
 def find_engine_dir(search_paths: list[Path], platform: str | None) -> Path:
     """Return the first engine-<platform> directory found in search_paths.
+
+    With no such folder, the directory of the installed package engine_<platform>.
 
     Raises:
         FileNotFoundError: No Engine directory found in search_paths.
@@ -75,12 +93,15 @@ def find_engine_dir(search_paths: list[Path], platform: str | None) -> Path:
         candidate = sp / engine_dir_name
         if candidate.is_dir():
             return candidate
+    installed = installed_engine_dir(resolved)
+    if installed is not None:
+        return installed
     searched = "\n  ".join(str(sp / engine_dir_name) for sp in search_paths)
     raise FileNotFoundError(f"Engine '{resolved}' not found. Searched:\n  {searched}")
 
 
 def find_first_engine_dir(search_paths: list[Path]) -> tuple[Path, str] | None:
-    """Return (dir, platform) of the first engine-* directory, or None."""
+    """Return (dir, platform) of the first engine-* directory, else of an installed engine_* package, or None."""
     for sp in search_paths:
         try:
             for entry in sp.iterdir():
@@ -88,6 +109,12 @@ def find_first_engine_dir(search_paths: list[Path]) -> tuple[Path, str] | None:
                     return entry, entry.name.removeprefix("engine-")
         except OSError:
             continue
+    for mod in pkgutil.iter_modules():
+        if mod.ispkg and mod.name.startswith("engine_"):
+            platform = mod.name.removeprefix("engine_")
+            installed = installed_engine_dir(platform)
+            if installed is not None:
+                return installed, platform
     return None
 
 
@@ -107,8 +134,11 @@ def load_engine(ctx: EngineLoadContext):
     """
     resolved = ctx.platform or DEFAULT_PLATFORM
     engine_dir = find_engine_dir(ctx.search_paths, resolved)
-    _ensure_engine_dependencies(engine_dir)
-    pkg = _load_engine_package(engine_dir, resolved)
+    if engine_dir == installed_engine_dir(resolved):
+        pkg = importlib.import_module(f"engine_{resolved}")
+    else:
+        _ensure_engine_dependencies(engine_dir)
+        pkg = _load_engine_package(engine_dir, resolved)
     return pkg.Engine(
         profile=ctx.profile,
         output_dir=ctx.output_dir,

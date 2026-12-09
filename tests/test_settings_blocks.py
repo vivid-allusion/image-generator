@@ -70,3 +70,16 @@ def test_resolve_converts_numbers_and_refuses_text() -> None:
     assert resolve_settings({"seed": "42", "scale": "1.5"}, params) == {"seed": 42, "scale": 1.5}
     with pytest.raises(ValueError, match="seed block: 'abc'"):
         resolve_settings({"seed": "abc"}, params)
+
+
+def test_endpoint_params_falls_back_to_installed_package(tmp_path: Path, monkeypatch) -> None:
+    from image_generator.processing.settings_blocks import endpoint_params
+
+    d = tmp_path / "site" / "engine_acmepkg" / "endpoints" / "IMG-Models"
+    d.mkdir(parents=True)
+    (d / "__init__.py").write_text("")
+    (tmp_path / "site" / "engine_acmepkg" / "__init__.py").write_text("")
+    (d / "model.toml").write_text(TOML)
+    monkeypatch.syspath_prepend(str(tmp_path / "site"))
+    params = endpoint_params({"platform": "acmepkg", "endpoint": "acme/model"}, [tmp_path / "none"])
+    assert params is not None and "aspect_ratio" in params
