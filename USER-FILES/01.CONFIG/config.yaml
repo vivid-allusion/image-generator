@@ -1,0 +1,13 @@
+wrapper:
+  name: "Image Generator"
+  version: "2.0.0"
+  timeout: 120
+  max_retries: 3
+  max_wait_time: 600
+  rate_limit_retry_delay: 60
+
+inputs:
+  directory: "USER-FILES/04.INPUT"
+
+outputs:
+  directory: "USER-FILES/05.OUTPUT"
