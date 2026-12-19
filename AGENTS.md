@@ -77,7 +77,7 @@ The Image Generator (Generator) delegates all API/provider logic to Engine plugi
 
 ### Engine Loading
 - `src/engine_loader.py` — vendored loader half of the canonical Engine loader
-  `~/MISC/helmer-transceiver/hhc/engines.py` (change there first, then
+  in the Transceiver (`hhc/engines.py`) (change there first, then
   re-vendor; verify with a three-way diff against VG)
 - Uses `EngineLoadContext` dataclass (single param: `load_engine(ctx)`)
 - Searches `search_paths` for `engine-<platform>/` directories
@@ -135,7 +135,7 @@ main() → _run_project()
 
 ### CLI Modes
 1. **Standalone mode** (no `--profile`/`--input_dir`/`--output_dir`): reads profile from `USER-FILES/03.PROFILES/` (fallback `02.STANDBY/`), inputs from `USER-FILES/04.INPUT/`, outputs to `USER-FILES/05.OUTPUT/`
-2. **Path mode** (with `--profile --input_dir --output_dir`): explicit paths for all three, discovers Engine by walking up from output_dir to `.00_TOOLS/GENERATORS/ENGINES/` (`find_project_engines_dir` in `src/engine_helpers.py`). The Helmer Transceiver (`~/MISC/helmer-transceiver`, bundled by Helmer) runs the Generator this way
+2. **Path mode** (with `--profile --input_dir --output_dir`): explicit paths for all three, discovers Engine by walking up from output_dir to `.00_TOOLS/GENERATORS/ENGINES/` (`find_project_engines_dir` in `src/engine_helpers.py`). The Transceiver (bundled by the host app) runs the Generator this way
 
 ---
 
@@ -187,7 +187,7 @@ main() → _run_project()
 W5 phase_5 settled the IG/VG twin set. Each row names the file, the
 verdict, and — for a divergence — the one-line reason. **accepted divergence**
 is deliberate: do not "fix" such a file back to the other Generator's copy. The
-canonical Engine loader is `~/MISC/helmer-transceiver/hhc/engines.py`.
+canonical Engine loader is the Transceiver's `hhc/engines.py`.
 
 | File | Verdict | Reason |
 |---|---|---|

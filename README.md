@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Image Generator (the **Generator**) processes markdown prompt files into generated images. It does not talk to any AI provider directly — all provider logic lives in **Engine** plugins ("The Generator orchestrates. The Engine executes. The profile configures."). It is run by the Helmer Transceiver (`~/MISC/helmer-transceiver`), which Helmer bundles. Supported platforms (with their API key variables):
+Image Generator (the **Generator**) processes markdown prompt files into generated images. It does not talk to any AI provider directly — all provider logic lives in **Engine** plugins ("The Generator orchestrates. The Engine executes. The profile configures."). It is run by the Transceiver, which the host app bundles. Supported platforms (with their API key variables):
 
 | Platform | Key variable |
 |---|---|
@@ -136,7 +136,7 @@ USER-FILES/05.OUTPUT/YYMMDD_HHMMSS_IMG/
 
 ## UI assets (square SVG icons)
 
-For UI assets — square SVG icons/graphics for the Helmer UI — see
+For UI assets — square SVG icons/graphics for the host app's UI — see
 [`docs/UI-ASSETS.md`](docs/UI-ASSETS.md). It is the cold-LLM playbook: the
 Recraft text-to-vector profile, the prompt recipe, the exact commands, costs,
 and the gotchas. A worked example lives at

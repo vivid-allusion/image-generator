@@ -2,7 +2,7 @@
 
 Thanks for considering a contribution. The projects under the `vivid-allusion`
 org — **Image Generator**, **Video Generator**, and the **`engine-*`**
-wrappers (run by the Helmer Transceiver, which Helmer bundles) — are free, open source, and built in the open.
+wrappers (run by the Transceiver, which the host app bundles) — are free, open source, and built in the open.
 Issues, pull requests, and documentation improvements are all welcome.
 
 The highest-impact contribution right now is **model endpoints**: adding a new
@@ -11,7 +11,7 @@ or niche model is often a single TOML file.
 ## Before you start
 
 Read [`ARCHITECTURE.md`](ARCHITECTURE.md) so you know where your change belongs.
-The short version: Helmer decides *what* to run, Generators do the generation,
+The short version: the host app decides *what* to run, Generators do the generation,
 and Engines talk to providers.
 
 ## Setup

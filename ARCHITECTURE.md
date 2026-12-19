@@ -1,7 +1,7 @@
 # Architecture — how the projects fit together
 
-Helmer is a desktop app for making films with AI. This page describes where the
-Image Generator sits in Helmer and the Helmer Transceiver, and how the pieces
+The host app is a desktop app for making films with AI. This page describes where the
+Image Generator sits in the host app and the Transceiver, and how the pieces
 talk to each other, so you know where a change belongs.
 
 ## The three nodes
@@ -9,11 +9,11 @@ talk to each other, so you know where a change belongs.
 ```
 Local machine ──▶ B2 bucket ──▶ AI APIs
 (project files,   (media as       (Replicate, Fal,
- markdown, Helmer) public URLs)    Google, OpenRouter, Evolink…)
+ markdown, host app) public URLs)    Google, OpenRouter, Evolink…)
 ```
 
 1. **Local machine** — your projects live as ordinary folders. Markdown files
-   describe what to generate; Helmer is the interface.
+   describe what to generate; the host app is the interface.
 2. **B2 object storage** — the bridge. Remote models can only read media they
    can fetch by public URL, so media is uploaded to a bucket before a prompt
    references it.
@@ -22,11 +22,11 @@ Local machine ──▶ B2 bucket ──▶ AI APIs
 
 ## The pieces
 
-- **Helmer** — the desktop app. It manages projects, presets and the
+- **The host app** — the desktop app. It manages projects, presets and the
   generation queue, decides *what* to run, and composes the configuration for
   each run. It bundles the Transceiver.
-- **Helmer Transceiver (`~/MISC/helmer-transceiver`)** — runs the Generators
-  for Helmer, passing `--profile --input_dir --output_dir` (path mode). Its
+- **The Transceiver** — runs the Generators
+  for the host app, passing `--profile --input_dir --output_dir` (path mode). Its
   `hhc/engines.py` is the canonical Engine loader; this repo's
   `src/engine_loader.py` is the vendored loader half.
 - **Generators (`image-generator`, `video-generator`)** — the generation scripts.
@@ -93,8 +93,8 @@ re-enter any input list, so the pipeline is iterative rather than linear.
 ## Profiles and endpoints
 
 A **profile** is the configuration for one run: platform, endpoint, parameters,
-prompt prefix/suffix, and paths. When you generate from Helmer, the profile is
-*composed* for you by Helmer from the application instance plus the selected prompt
+prompt prefix/suffix, and paths. When you generate from the host app, the profile is
+*composed* for you by the host app from the application instance plus the selected prompt
 preset. Run a Generator standalone and it reads a profile from its own
 `USER-FILES/03.PROFILES/` folder instead.
 
@@ -110,8 +110,8 @@ one of the highest-impact contributions you can make.
 
 | Change | Repo / area |
 |---|---|
-| App behaviour, project model, sync, queue | Helmer |
-| Running Generators, the Engine loader | `helmer-transceiver` |
+| App behaviour, project model, sync, queue | The host app |
+| Running Generators, the Engine loader | The Transceiver |
 | A new model endpoint or provider parameter | the relevant `engine-*` repo (TOML catalog) |
 | Provider SDK logic, auth, request shaping | the relevant `engine-*` repo (Engine code) |
 | Generation behaviour for images | `image-generator` |

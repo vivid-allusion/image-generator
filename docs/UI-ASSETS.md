@@ -1,6 +1,6 @@
-# UI Assets — square SVG icons for Helmer
+# UI Assets — square SVG icons for the host app
 
-Audience: a future cold agent asked to make a UI icon or graphic for Helmer.
+Audience: a future cold agent asked to make a UI icon or graphic for the host app.
 Commands below were run on 2026-10-12 against a dev clone;
 anything not exercised is marked **(documented, not run here)**.
 
@@ -8,7 +8,7 @@ anything not exercised is marked **(documented, not run here)**.
 
 The **Image Generator** (this repo) is a markdown → provider pipeline. Pointed
 at a **Recraft V4.1 text-to-vector** profile it returns **square SVG** icons and
-graphics — exactly what the Helmer UI (Theia) needs for gutter marks, toolbar
+graphics — exactly what the host app's UI (Theia) needs for gutter marks, toolbar
 glyphs, and small design assets.
 
 - Canonical repo: `vivid-allusion/image-generator`
@@ -17,7 +17,7 @@ glyphs, and small design assets.
 - Model: `fal-ai/recraft/v4.1/text-to-vector` (fal.ai). Cost **$0.08/image**.
 
 The Owner's commission (2026-10-12): *"it creates square SVG images … for icons
-and other graphics for the Helmer UI … a red version of the broken link emoji
+and other graphics for the host app's UI … a red version of the broken link emoji
 for the gutter to show broken links."*
 
 ## Setup (exact)
@@ -227,7 +227,7 @@ A bold flat vector icon of a broken chain link: two rounded-rectangle link halve
 
 ## Where the assets go in the product
 
-Generated SVGs are **candidates**, not shipped art. They reach **Helmer** (the
+Generated SVGs are **candidates**, not shipped art. They reach **the host app** (the
 `theia-platform` repo) **through the owning workstream, through the design
 gate** — the W16 comparison, and the Owner's look wherever the asset is
 user-visible. The editor gutter's red broken-link mark is the **A70** item's;
