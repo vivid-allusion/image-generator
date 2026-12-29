@@ -27,7 +27,7 @@ Local machine ──▶ B2 bucket ──▶ AI APIs
   each run. It bundles the Transceiver.
 - **The Transceiver** — runs the Generators
   for the host app, passing `--profile --input_dir --output_dir` (path mode). Its
-  `hhc/engines.py` is the canonical Engine loader; this repo's
+  `hthc/engines.py` is the canonical Engine loader; this repo's
   `src/engine_loader.py` is the vendored loader half.
 - **Generators (`image-generator`, `video-generator`)** — the generation scripts.
   Image Generator makes images; Video Generator makes video. A Generator parses
